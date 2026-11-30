@@ -13,6 +13,13 @@ final class Prefs {
     static final String KEY_LEVELS_FROM_MAX = "levels_from_max";
     static final String KEY_KEPT_WHEN_OFF = "kept_when_off";
     static final String KEY_THEME_MODE = "theme_mode";
+    static final String KEY_THEME_SYNC_LAUNCHER = "theme_sync_launcher";
+    static final String KEY_COLOR_THEME = "color_theme";
+    static final String KEY_SYNC_OPACITY = "theme_sync_opacity";
+    private static final String KEY_LAUNCHER_SYNC_PRESENT = "launcher_sync_present";
+    private static final String KEY_LAUNCHER_SYNC_THEME = "launcher_sync_theme";
+    private static final String KEY_LAUNCHER_SYNC_MODE = "launcher_sync_mode";
+    private static final String KEY_LAUNCHER_SYNC_OPACITY = "launcher_sync_opacity";
     static final String KEY_DIRECT_CAR = "direct_car";
     static final String KEY_UI_SCALE_TENTHS = "ui_scale_tenths";
     static final String KEY_TEMPLATE = "widget_template";
@@ -114,6 +121,66 @@ final class Prefs {
 
     void setThemeMode(int value) {
         preferences.edit().putInt(KEY_THEME_MODE, WidgetTheme.validMode(value)).apply();
+    }
+
+    boolean themeSyncLauncher() {
+        return preferences.getBoolean(KEY_THEME_SYNC_LAUNCHER, true);
+    }
+
+    void setThemeSyncLauncher(boolean value) {
+        preferences.edit().putBoolean(KEY_THEME_SYNC_LAUNCHER, value).apply();
+    }
+
+    AtlasTheme colorTheme() {
+        return AtlasTheme.fromId(preferences.getString(KEY_COLOR_THEME, AtlasTheme.ATLAS.id));
+    }
+
+    void setColorTheme(AtlasTheme theme) {
+        preferences.edit().putString(KEY_COLOR_THEME,
+                (theme == null ? AtlasTheme.ATLAS : theme).id).apply();
+    }
+
+    boolean syncOpacity() {
+        return preferences.getBoolean(KEY_SYNC_OPACITY, true);
+    }
+
+    void setSyncOpacity(boolean value) {
+        preferences.edit().putBoolean(KEY_SYNC_OPACITY, value).apply();
+    }
+
+    boolean hasLauncherSync() {
+        return preferences.getBoolean(KEY_LAUNCHER_SYNC_PRESENT, false);
+    }
+
+    AtlasTheme syncedColorTheme() {
+        return AtlasTheme.fromId(preferences.getString(KEY_LAUNCHER_SYNC_THEME, AtlasTheme.ATLAS.id));
+    }
+
+    int syncedThemeMode() {
+        return WidgetTheme.validMode(preferences.getInt(KEY_LAUNCHER_SYNC_MODE, WidgetTheme.AUTO));
+    }
+
+    int syncedWidgetOpacity() {
+        return preferences.getInt(KEY_LAUNCHER_SYNC_OPACITY, -1);
+    }
+
+    boolean saveLauncherSync(String themeId, int mode, int opacity) {
+        String validId = AtlasTheme.fromId(themeId).id;
+        int validMode = WidgetTheme.validMode(mode);
+        int validOpacity = opacity < 0 ? -1 : Math.min(100, opacity);
+        boolean changed = !hasLauncherSync()
+                || !validId.equals(preferences.getString(KEY_LAUNCHER_SYNC_THEME, null))
+                || validMode != preferences.getInt(KEY_LAUNCHER_SYNC_MODE, -1)
+                || validOpacity != preferences.getInt(KEY_LAUNCHER_SYNC_OPACITY, -2);
+        if (changed) {
+            preferences.edit()
+                    .putBoolean(KEY_LAUNCHER_SYNC_PRESENT, true)
+                    .putString(KEY_LAUNCHER_SYNC_THEME, validId)
+                    .putInt(KEY_LAUNCHER_SYNC_MODE, validMode)
+                    .putInt(KEY_LAUNCHER_SYNC_OPACITY, validOpacity)
+                    .apply();
+        }
+        return changed;
     }
 
     /** Experimental: read the car through the ECarX API instead of GInputBridge. */
@@ -459,6 +526,9 @@ final class Prefs {
         backup.levelsFromMax = levelsFromMax();
         backup.keptWhenOff = keptWhenOff();
         backup.themeMode = themeMode();
+        backup.themeSyncLauncher = themeSyncLauncher();
+        backup.colorTheme = colorTheme().id;
+        backup.syncOpacity = syncOpacity();
         backup.directCar = directCar();
         backup.fanPresets = fanPresets().name();
         backup.uiScaleTenths = preferences.getInt(KEY_UI_SCALE_TENTHS, 0);
@@ -501,6 +571,9 @@ final class Prefs {
                 .putBoolean(KEY_LEVELS_FROM_MAX, backup.levelsFromMax)
                 .putBoolean(KEY_KEPT_WHEN_OFF, backup.keptWhenOff)
                 .putInt(KEY_THEME_MODE, WidgetTheme.validMode(backup.themeMode))
+                .putBoolean(KEY_THEME_SYNC_LAUNCHER, backup.themeSyncLauncher)
+                .putString(KEY_COLOR_THEME, AtlasTheme.fromId(backup.colorTheme).id)
+                .putBoolean(KEY_SYNC_OPACITY, backup.syncOpacity)
                 .putBoolean(KEY_DIRECT_CAR, backup.directCar)
                 .putString(KEY_FAN_PRESETS, backup.fanPresets)
                 .putBoolean(KEY_FUEL_CUSTOM_FORMULA, backup.fuelCustomFormula)

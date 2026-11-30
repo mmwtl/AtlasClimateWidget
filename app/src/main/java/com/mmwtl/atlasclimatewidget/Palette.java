@@ -1,13 +1,13 @@
 package com.mmwtl.atlasclimatewidget;
 
-/** Colours of an active tile. Dark variants follow the GInputBridge launcher palette. */
+/** Colours of an active tile. Dark variants follow the GInputBridge launcher palette or active theme. */
 enum Palette {
     ATLAS(R.string.palette_atlas, 0xFF7893A0, 0xFF34414A, 0xFFB9CCD6),
     BLUE(R.string.palette_blue, 0xFF1975D0, 0xFF253A54, 0xFFAFD0FF),
     TEAL(R.string.palette_teal, 0xFF12907F, 0xFF1E3D39, 0xFF5FD4C4),
     EMERALD(R.string.palette_emerald, 0xFF159A66, 0xFF1D3A2E, 0xFF5DD3A0),
     VIOLET(R.string.palette_violet, 0xFF6B5BD0, 0xFF302A52, 0xFFB4A6F5),
-    /** Heating is warm, cooling is blue, everything else uses the Atlas accent. */
+    /** Heating is warm, cooling is blue, everything else follows the active theme accent. */
     SEMANTIC(R.string.palette_semantic, 0xFF7893A0, 0xFF34414A, 0xFFB9CCD6);
 
     static final int WARM_TILE = 0xFFD9772F;
@@ -29,14 +29,32 @@ enum Palette {
         this.softContent = softContent;
     }
 
+    boolean followsTheme(ClimateFunction.Tone tone) {
+        return this == ATLAS || (this == SEMANTIC && tone == ClimateFunction.Tone.NEUTRAL);
+    }
+
     int tile(ClimateFunction.Tone tone) {
+        return tile(tone, WidgetTheme.NIGHT);
+    }
+
+    int tile(ClimateFunction.Tone tone, WidgetTheme theme) {
         if (this == SEMANTIC && tone == ClimateFunction.Tone.WARM) {
             return WARM_TILE;
         }
         if (this == SEMANTIC && tone == ClimateFunction.Tone.COOL) {
             return COOL_TILE;
         }
+        if (followsTheme(tone) && theme != null) {
+            return theme.accent;
+        }
         return tile;
+    }
+
+    int onTile(ClimateFunction.Tone tone, WidgetTheme theme) {
+        if (followsTheme(tone) && theme != null) {
+            return theme.onAccent;
+        }
+        return 0xFFFFFFFF;
     }
 
     int softTile(ClimateFunction.Tone tone) {

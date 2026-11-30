@@ -25,6 +25,9 @@ final class SettingsBackup {
     boolean keptWhenOff;
     /** Widget theme, {@link WidgetTheme#AUTO} by default and in older backups. */
     int themeMode = WidgetTheme.AUTO;
+    boolean themeSyncLauncher = true;
+    String colorTheme = AtlasTheme.ATLAS.id;
+    boolean syncOpacity = true;
     boolean directCar;
     String fanPresets = "AUTO";
     /** Settings screen scale; 0 when the backup does not carry one. */
@@ -71,6 +74,9 @@ final class SettingsBackup {
             settings.put("levelsFromMax", levelsFromMax);
             settings.put("keptWhenOff", keptWhenOff);
             settings.put("themeMode", themeMode);
+            settings.put("themeSyncLauncher", themeSyncLauncher);
+            settings.put("colorTheme", colorTheme);
+            settings.put("syncOpacity", syncOpacity);
             settings.put("directCar", directCar);
             settings.put("fanPresets", fanPresets);
             if (uiScaleTenths > 0) {
@@ -157,6 +163,9 @@ final class SettingsBackup {
             backup.levelsFromMax = settings.optBoolean("levelsFromMax", false);
             backup.keptWhenOff = settings.optBoolean("keptWhenOff", false);
             backup.themeMode = WidgetTheme.validMode(settings.optInt("themeMode", WidgetTheme.AUTO));
+            backup.themeSyncLauncher = settings.optBoolean("themeSyncLauncher", true);
+            backup.colorTheme = AtlasTheme.fromId(settings.optString("colorTheme", AtlasTheme.ATLAS.id)).id;
+            backup.syncOpacity = settings.optBoolean("syncOpacity", true);
             backup.directCar = settings.optBoolean("directCar", false);
             backup.fanPresets = settings.optString("fanPresets", backup.fanPresets);
             backup.uiScaleTenths = settings.optInt("uiScaleTenths", 0);

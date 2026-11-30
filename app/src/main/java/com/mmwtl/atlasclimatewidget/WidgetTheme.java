@@ -4,45 +4,60 @@ import android.content.Context;
 import android.content.res.Configuration;
 
 /**
- * Day and night colours of the widget, matching the AtlasLauncher palette. The strips are
- * bitmaps, so resource qualifiers cannot switch them: the renderer picks the theme from the
- * configuration of a {@link #themed} context and {@link ClimateService} redraws when the night
- * mode changes.
- * Palette accents stay the same in both themes, with white content on a filled tile.
+ * Day and night colours of the widget, resolved from the active {@link AtlasTheme}.
+ * Palette accents follow the theme when {@link Palette#ATLAS} or {@link Palette#SEMANTIC} (for
+ * neutral controls) is active, while warm/cool semantic tones and fixed palettes keep their hues.
  */
 final class WidgetTheme {
-    static final WidgetTheme DAY = new WidgetTheme(false, 0xFFEDEEF0, 0xFFFFFFFF, 0xFFC8CBCF,
-            0xFF202124, 0xFF5F6368, 0xFFFFFFFF);
-    static final WidgetTheme NIGHT = new WidgetTheme(true, 0xFF232528, 0xFF404347, 0xFF404347,
-            0xFFF1F2F4, 0xFFC4C7CA, 0xFF232528);
+    static final WidgetTheme DAY = new WidgetTheme(AtlasTheme.ATLAS, false, AtlasTheme.ATLAS.day);
+    static final WidgetTheme NIGHT = new WidgetTheme(AtlasTheme.ATLAS, true, AtlasTheme.ATLAS.night);
 
-    /** Share of the accent in a day soft tile laid over white. */
-    private static final float DAY_SOFT_TINT = 0.26f;
-    /** Darkening of the accent for content on a day soft tile. */
-    private static final float DAY_SOFT_SHADE = 0.45f;
     /** Darkening of the accent for a lit icon straight on a day card, for 3:1 contrast. */
     private static final float DAY_ICON_SHADE = 0.18f;
 
+    final AtlasTheme theme;
     final boolean night;
     final int card;
     /** Tiles, buttons and pills on the card. */
     final int raised;
     /** Bar tracks and unlit fan levels; white on the day card would vanish. */
     final int track;
+    final int stroke;
+    final int strokeAlpha;
     final int text;
     final int textSecondary;
     /** Text on a text-coloured knob or bubble. */
     final int onText;
+    final int accent;
+    final int softTile;
+    final int softContent;
+    final int onAccent;
+    final int defaultOpacity;
 
-    private WidgetTheme(boolean night, int card, int raised, int track, int text,
-            int textSecondary, int onText) {
+    private WidgetTheme(AtlasTheme theme, boolean night, AtlasTheme.Palette palette) {
+        this.theme = theme;
         this.night = night;
-        this.card = card;
-        this.raised = raised;
-        this.track = track;
-        this.text = text;
-        this.textSecondary = textSecondary;
-        this.onText = onText;
+        this.card = palette.card;
+        this.raised = palette.raised;
+        this.track = palette.track;
+        this.stroke = palette.stroke;
+        this.strokeAlpha = palette.strokeAlpha;
+        this.text = palette.text;
+        this.textSecondary = palette.textSecondary;
+        this.onText = palette.onText;
+        this.accent = palette.accent;
+        this.softTile = palette.softTile;
+        this.softContent = palette.softContent;
+        this.onAccent = palette.onAccent;
+        this.defaultOpacity = palette.defaultOpacity;
+    }
+
+    static WidgetTheme from(AtlasTheme theme, boolean night) {
+        AtlasTheme resolved = theme == null ? AtlasTheme.ATLAS : theme;
+        if (resolved == AtlasTheme.ATLAS) {
+            return night ? NIGHT : DAY;
+        }
+        return new WidgetTheme(resolved, night, resolved.palette(night));
     }
 
     /** Theme modes of the settings: the head unit's, or always day or night. */
@@ -55,12 +70,11 @@ final class WidgetTheme {
     }
 
     /**
-     * The context in the theme chosen in the settings: its resources and {@link #of(Context)}
-     * are the fixed theme's, or the head unit's in {@link #AUTO}. The host resolves the widget's
-     * own resources in its configuration, so views it inflates get their colours set from code.
+     * The context in the theme chosen in the settings (or synced from AtlasLauncher): its
+     * resources and {@link #of(Context)} are the fixed theme's, or the head unit's in {@link #AUTO}.
      */
     static Context themed(Context context) {
-        int mode = new Prefs(context).themeMode();
+        int mode = LauncherThemeSync.resolveMode(context, new Prefs(context));
         if (mode == AUTO) {
             return context;
         }
@@ -71,14 +85,21 @@ final class WidgetTheme {
         return context.createConfigurationContext(override);
     }
 
-    /** The mode of the context's configuration; see {@link #themed}. */
+    /** The mode and active colour theme of the context's configuration; see {@link #themed}. */
     static WidgetTheme of(Context context) {
-        return of(context.getResources().getConfiguration());
+        Prefs prefs = new Prefs(context);
+        AtlasTheme active = LauncherThemeSync.resolveTheme(context, prefs);
+        boolean night = isNight(context.getResources().getConfiguration());
+        return from(active, night);
     }
 
     static WidgetTheme of(Configuration configuration) {
+        return isNight(configuration) ? NIGHT : DAY;
+    }
+
+    private static boolean isNight(Configuration configuration) {
         return (configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES ? NIGHT : DAY;
+                == Configuration.UI_MODE_NIGHT_YES;
     }
 
     /**
@@ -89,14 +110,20 @@ final class WidgetTheme {
         return forCard(config, of(context));
     }
 
-    /** @param mode the head unit's theme, {@link #DAY} or {@link #NIGHT} */
+    /** @param mode the head unit's theme */
     static WidgetTheme forCard(WidgetConfig config, WidgetTheme mode) {
-        return config.themedCard(mode.night) ? mode : forColor(config.cardColor(mode.night));
+        return config.themedCard(mode.night)
+                ? mode
+                : forColor(config.cardColor(mode.night), mode.theme);
     }
 
     static WidgetTheme forColor(int color) {
+        return forColor(color, AtlasTheme.ATLAS);
+    }
+
+    static WidgetTheme forColor(int color, AtlasTheme theme) {
         // Black and white text have equal WCAG contrast at this luminance.
-        return luminance(color) < 0.179 ? NIGHT : DAY;
+        return from(theme, luminance(color) < 0.179);
     }
 
     /** Opaque card colour the widget draws in the head unit's theme, before its opacity. */
@@ -109,18 +136,25 @@ final class WidgetTheme {
     }
 
     int softTile(Palette palette, ClimateFunction.Tone tone) {
+        if (palette.followsTheme(tone)) {
+            return softTile;
+        }
         return night ? palette.softTile(tone)
-                : mix(0xFFFFFFFF, palette.tile(tone), DAY_SOFT_TINT);
+                : mix(0xFFFFFFFF, palette.tile(tone, this), 0.26f);
     }
 
     int softContent(Palette palette, ClimateFunction.Tone tone) {
+        if (palette.followsTheme(tone)) {
+            return softContent;
+        }
         return night ? palette.softContent(tone)
-                : mix(palette.tile(tone), 0xFF000000, DAY_SOFT_SHADE);
+                : mix(palette.tile(tone, this), 0xFF000000, 0.45f);
     }
 
     /** A lit icon without a tile under it, as in the icon tile style. */
     int litIcon(Palette palette, ClimateFunction.Tone tone) {
-        return night ? palette.tile(tone) : mix(palette.tile(tone), 0xFF000000, DAY_ICON_SHADE);
+        int base = palette.tile(tone, this);
+        return night ? base : mix(base, 0xFF000000, DAY_ICON_SHADE);
     }
 
     static int mix(int from, int to, float amount) {

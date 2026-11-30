@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -139,6 +140,7 @@ public final class MainActivity extends ScaledActivity {
     private LinearLayout appearanceHost;
     private LinearLayout cardsHost;
     private LinearLayout colorsHost;
+    private LinearLayout themeControlsHost;
     /** The theme whose colours the Look tab edits and the preview shows; not stored. */
     private boolean editNight;
 
@@ -146,6 +148,7 @@ public final class MainActivity extends ScaledActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         prefs = new Prefs(this);
+        LauncherThemeSync.pull(this);
         widgetIds = prefs.isWidgetMode() ? ClimateService.widgetIds(this) : new int[0];
         editedWidget = requestedWidget(getIntent());
         if (editedWidget == TEMPLATE) {
@@ -199,6 +202,10 @@ public final class MainActivity extends ScaledActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (LauncherThemeSync.pull(this)) {
+            rebuildThemeControls();
+            rebuildAppearance();
+        }
         ClimateService.start(this, ClimateService.ACTION_START);
         ClimateService.setStateListener(this::refreshLive);
         AccessibilityWindowState.setStateListener(accessibilityStateRefresh);
@@ -1440,10 +1447,57 @@ public final class MainActivity extends ScaledActivity {
         return card;
     }
 
-    /** Global: all widgets follow the head unit's day and night mode or keep one theme. */
+    /** Global: all widgets follow AtlasLauncher theme or local theme/mode. */
     private LinearLayout buildThemeCard() {
         LinearLayout card = Ui.card(this);
         card.addView(Ui.heading(this, R.string.theme_title, 20));
+        Switch syncSwitch = switchRow(R.string.theme_sync_launcher, prefs.themeSyncLauncher());
+        syncSwitch.setOnCheckedChangeListener((view, checked) -> {
+            prefs.setThemeSyncLauncher(checked);
+            if (checked) {
+                LauncherThemeSync.pull(this);
+            }
+            editNight = WidgetTheme.of(WidgetTheme.themed(this)).night;
+            rebuildThemeControls();
+            rebuildAppearance();
+            globalChanged();
+        });
+        card.addView(syncSwitch);
+        themeControlsHost = vertical();
+        card.addView(themeControlsHost);
+        rebuildThemeControls();
+        return card;
+    }
+
+    private void rebuildThemeControls() {
+        if (themeControlsHost == null) {
+            return;
+        }
+        themeControlsHost.removeAllViews();
+        boolean syncOn = prefs.themeSyncLauncher();
+        boolean launcherReady = syncOn && LauncherThemeSync.isLauncherAvailable(this, prefs);
+        if (launcherReady) {
+            AtlasTheme active = LauncherThemeSync.resolveTheme(this, prefs);
+            int mode = LauncherThemeSync.resolveMode(this, prefs);
+            int modeTitle = mode == WidgetTheme.FIXED_DAY ? R.string.colors_day
+                    : mode == WidgetTheme.FIXED_NIGHT ? R.string.colors_night
+                    : R.string.theme_auto;
+            boolean nightNow = WidgetTheme.of(WidgetTheme.themed(this)).night;
+            int opacity = LauncherThemeSync.resolveOpacity(this, prefs, config, nightNow);
+            themeControlsHost.addView(hint(getString(R.string.theme_sync_status,
+                    getString(active.titleRes), getString(modeTitle), opacity)));
+            Switch opacitySwitch = switchRow(R.string.theme_sync_opacity, prefs.syncOpacity());
+            opacitySwitch.setOnCheckedChangeListener((view, checked) -> {
+                prefs.setSyncOpacity(checked);
+                rebuildAppearance();
+                globalChanged();
+            });
+            themeControlsHost.addView(opacitySwitch);
+            return;
+        }
+        if (syncOn) {
+            themeControlsHost.addView(hint(getString(R.string.theme_sync_missing)));
+        }
         LinearLayout modes = new LinearLayout(this);
         modes.setOrientation(LinearLayout.HORIZONTAL);
         Ui.topMargin(modes, 8);
@@ -1467,9 +1521,62 @@ public final class MainActivity extends ScaledActivity {
             segments.add(segment);
             Ui.addSegment(modes, segment);
         }
-        card.addView(modes);
-        card.addView(hint(R.string.theme_hint));
-        return card;
+        themeControlsHost.addView(modes);
+        themeControlsHost.addView(hint(R.string.theme_hint));
+        themeControlsHost.addView(label(R.string.color_theme_title));
+        addColorThemePicker(themeControlsHost);
+    }
+
+    private void addColorThemePicker(LinearLayout parent) {
+        AtlasTheme[] themes = AtlasTheme.values();
+        LinearLayout[] rows = new LinearLayout[themes.length];
+        Runnable refreshSelection = () -> {
+            AtlasTheme active = prefs.colorTheme();
+            for (int index = 0; index < themes.length; index++) {
+                GradientDrawable bg = Ui.rounded(Ui.SURFACE_RAISED, Ui.dp(this, 8));
+                if (themes[index] == active) {
+                    bg.setStroke(Ui.dp(this, 2), Ui.ACCENT);
+                }
+                rows[index].setBackground(bg);
+            }
+        };
+        for (int index = 0; index < themes.length; index++) {
+            AtlasTheme item = themes[index];
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+            row.setClickable(true);
+            AtlasTheme.Palette preview = item.night;
+            int[] dots = {preview.card, preview.raised, preview.accent};
+            for (int d = 0; d < dots.length; d++) {
+                View dot = new View(this);
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(dots[d]);
+                circle.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
+                dot.setBackground(circle);
+                LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
+                        Ui.dp(this, 18), Ui.dp(this, 18));
+                dotParams.rightMargin = Ui.dp(this, d == dots.length - 1 ? 10 : 5);
+                row.addView(dot, dotParams);
+            }
+            LinearLayout texts = vertical();
+            texts.addView(Ui.text(this, item.titleRes, 15, Ui.TEXT));
+            texts.addView(Ui.text(this, item.subtitleRes, 12, Ui.TEXT_SECONDARY));
+            row.addView(texts, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            row.setOnClickListener(view -> {
+                prefs.setColorTheme(item);
+                refreshSelection.run();
+                rebuildColors();
+                globalChanged();
+            });
+            rows[index] = row;
+            Ui.topMargin(row, 8);
+            parent.addView(row);
+        }
+        refreshSelection.run();
     }
 
     private LinearLayout buildInterfaceCard() {
@@ -2174,6 +2281,10 @@ public final class MainActivity extends ScaledActivity {
                     config.cardOpacityPercent = step * 5;
                     changed();
                 }, null);
+        if (LauncherThemeSync.isSyncActive(this, prefs) && prefs.syncOpacity()) {
+            cardsHost.addView(hint(getString(R.string.card_opacity_synced_hint,
+                    LauncherThemeSync.resolveOpacity(this, prefs, config, editNight))));
+        }
         addSlider(cardsHost, getString(R.string.content_opacity),
                 WidgetConfig.CONTENT_OPACITY_MIN_PERCENT / 5, 20,
                 Math.round(config.contentOpacityPercent / 5f), step -> step * 5 + "%", step -> {
@@ -2573,6 +2684,10 @@ public final class MainActivity extends ScaledActivity {
     }
 
     private TextView hint(int text) {
+        return hint(getString(text));
+    }
+
+    private TextView hint(String text) {
         TextView view = Ui.text(this, text, 13, Ui.TEXT_SECONDARY);
         view.setLineSpacing(0, 1.15f);
         Ui.topMargin(view, 6);

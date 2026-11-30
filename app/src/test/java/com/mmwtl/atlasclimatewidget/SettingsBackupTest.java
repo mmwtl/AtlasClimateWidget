@@ -16,6 +16,9 @@ public final class SettingsBackupTest {
         backup.levelsFromMax = true;
         backup.keptWhenOff = true;
         backup.themeMode = WidgetTheme.FIXED_NIGHT;
+        backup.themeSyncLauncher = false;
+        backup.colorTheme = AtlasTheme.AMBER.id;
+        backup.syncOpacity = false;
         backup.directCar = true;
         backup.fanPresets = "FIVE";
         backup.uiScaleTenths = 17;
@@ -47,6 +50,9 @@ public final class SettingsBackupTest {
             assertTrue(copy.levelsFromMax);
             assertTrue(copy.keptWhenOff);
             assertEquals(WidgetTheme.FIXED_NIGHT, copy.themeMode);
+            assertFalse(copy.themeSyncLauncher);
+            assertEquals(AtlasTheme.AMBER.id, copy.colorTheme);
+            assertFalse(copy.syncOpacity);
             assertTrue(copy.directCar);
             assertEquals("FIVE", copy.fanPresets);
             assertEquals(17, copy.uiScaleTenths);

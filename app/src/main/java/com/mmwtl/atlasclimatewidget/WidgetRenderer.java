@@ -44,7 +44,9 @@ final class WidgetRenderer {
     private final WidgetGeometry.Plan plan;
     /** Theme of the content on the card, which a custom card colour may override. */
     private final WidgetTheme theme;
+    private final boolean themedCard;
     private final int cardColor;
+    private final int cardOpacityPercent;
     private final Palette palette;
     private final ClimateCommands.TempRange range;
     private final float dp;
@@ -68,7 +70,10 @@ final class WidgetRenderer {
         this.plan = plan;
         WidgetTheme mode = WidgetTheme.of(context);
         this.theme = WidgetTheme.forCard(config, mode);
+        this.themedCard = config.themedCard(mode.night);
         this.cardColor = WidgetTheme.cardColor(config, mode);
+        this.cardOpacityPercent = LauncherThemeSync.resolveOpacity(context, new Prefs(context),
+                config, mode.night);
         this.palette = config.palette(mode.night);
         this.range = ClimateCommands.tempRange(state);
         this.dp = plan.density;
@@ -179,20 +184,34 @@ final class WidgetRenderer {
     // ---- card --------------------------------------------------------------------------------
 
     private void drawCard(Canvas canvas, WidgetGeometry.Strip strip) {
-        int alpha = Math.round(config.cardOpacityPercent * 2.55f);
-        if (alpha <= 0) {
+        int alpha = Math.round(cardOpacityPercent * 2.55f);
+        boolean drawStroke = themedCard && theme.strokeAlpha > 0;
+        if (alpha <= 0 && !drawStroke) {
             return;
         }
-        paint.setShader(null);
-        paint.setStyle(Paint.Style.FILL);
-        paint.setColor(withAlpha(cardColor, alpha));
         float radius = plan.cardRadius;
         rect.set(0f, -strip.cardOffset, plan.width, strip.cardHeight - strip.cardOffset);
         canvas.save();
         // Inside a card the fill runs to the bitmap edge so snapped strips never leave a seam.
         canvas.clipRect(0f, -1f, plan.width,
                 strip.lastInCard ? strip.height : strip.height + 1f);
-        canvas.drawRoundRect(rect, radius, radius, paint);
+        if (alpha > 0) {
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(withAlpha(cardColor, alpha));
+            canvas.drawRoundRect(rect, radius, radius, paint);
+        }
+        if (drawStroke) {
+            float strokeWidth = Math.max(1f, dp);
+            paint.setShader(null);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(strokeWidth);
+            paint.setColor(withAlpha(theme.stroke, theme.strokeAlpha));
+            rect.inset(strokeWidth / 2f, strokeWidth / 2f);
+            canvas.drawRoundRect(rect, Math.max(0f, radius - strokeWidth / 2f),
+                    Math.max(0f, radius - strokeWidth / 2f), paint);
+            paint.setStyle(Paint.Style.FILL);
+        }
         canvas.restore();
     }
 
@@ -733,7 +752,7 @@ final class WidgetRenderer {
         ClimateCommands.FanState fan = ClimateCommands.fanState(state);
         // The fan does not blow while the climate is off.
         boolean off = ClimateCommands.powerOff(state);
-        int lit = palette.tile(ClimateFunction.Tone.NEUTRAL);
+        int lit = palette.tile(ClimateFunction.Tone.NEUTRAL, theme);
         float segmentHeight = Math.max(4f * dp, height * 0.26f);
         float segmentGap = Math.max(2f, 3f * dp);
         float start = plan.padding + cell * strip.stepStart;
@@ -775,7 +794,7 @@ final class WidgetRenderer {
             rect.set(cx - badgeWidth / 2f, centerY - badgeHeight / 2f, cx + badgeWidth / 2f,
                     centerY + badgeHeight / 2f);
             canvas.drawRoundRect(rect, badgeHeight / 2f, badgeHeight / 2f, paint);
-            textPaint.setColor(Color.WHITE);
+            textPaint.setColor(palette.onTile(ClimateFunction.Tone.NEUTRAL, theme));
             drawCentered(canvas, text, cx, centerY);
         }
     }
@@ -998,9 +1017,10 @@ final class WidgetRenderer {
             int content = theme.text;
             if (button.on) {
                 paint.setColor(config.filledActive
-                        ? palette.tile(ClimateFunction.Tone.NEUTRAL)
+                        ? palette.tile(ClimateFunction.Tone.NEUTRAL, theme)
                         : theme.softTile(palette, ClimateFunction.Tone.NEUTRAL));
-                content = config.filledActive ? Color.WHITE
+                content = config.filledActive
+                        ? palette.onTile(ClimateFunction.Tone.NEUTRAL, theme)
                         : theme.softContent(palette, ClimateFunction.Tone.NEUTRAL);
             } else {
                 paint.setColor(theme.raised);
@@ -1121,8 +1141,8 @@ final class WidgetRenderer {
             int background;
             int content;
             if (on && config.filledActive) {
-                background = palette.tile(ClimateFunction.Tone.NEUTRAL);
-                content = Color.WHITE;
+                background = palette.tile(ClimateFunction.Tone.NEUTRAL, theme);
+                content = palette.onTile(ClimateFunction.Tone.NEUTRAL, theme);
             } else if (on) {
                 background = theme.softTile(palette, ClimateFunction.Tone.NEUTRAL);
                 content = theme.softContent(palette, ClimateFunction.Tone.NEUTRAL);
@@ -1275,9 +1295,10 @@ final class WidgetRenderer {
             }
             if (on && !bare) {
                 paint.setColor(config.filledActive
-                        ? palette.tile(ClimateFunction.Tone.NEUTRAL)
+                        ? palette.tile(ClimateFunction.Tone.NEUTRAL, theme)
                         : theme.softTile(palette, ClimateFunction.Tone.NEUTRAL));
-                content = config.filledActive ? Color.WHITE
+                content = config.filledActive
+                        ? palette.onTile(ClimateFunction.Tone.NEUTRAL, theme)
                         : theme.softContent(palette, ClimateFunction.Tone.NEUTRAL);
                 float innerRadius = Math.max(0f, radius - inset);
                 rect.set(left + inset, inset, right - inset, height - inset);
@@ -1384,9 +1405,9 @@ final class WidgetRenderer {
         } else {
             int background;
             if (active && config.filledActive) {
-                background = palette.tile(function.tone);
-                content = Color.WHITE;
-                unlit = withAlpha(Color.WHITE, 90);
+                background = palette.tile(function.tone, theme);
+                content = palette.onTile(function.tone, theme);
+                unlit = withAlpha(content, 90);
             } else if (active) {
                 background = theme.softTile(palette, function.tone);
                 content = theme.softContent(palette, function.tone);
@@ -1519,7 +1540,7 @@ final class WidgetRenderer {
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(stroke);
-        paint.setColor(withAlpha(palette.tile(tone), 170));
+        paint.setColor(withAlpha(palette.tile(tone, theme), 170));
         RectF inset = new RectF(shape);
         inset.inset(stroke / 2f, stroke / 2f);
         float r = Math.max(0f, radius - stroke / 2f);

@@ -174,12 +174,12 @@
 
     <string name="appearance_title">Оформление</string>
     <string name="palette_title">Цвет активной плитки</string>
-    <string name="palette_atlas">Atlas</string>
+    <string name="palette_atlas">По теме</string>
     <string name="palette_blue">Синий</string>
     <string name="palette_teal">Бирюзовый</string>
     <string name="palette_emerald">Изумрудный</string>
     <string name="palette_violet">Фиолетовый</string>
-    <string name="palette_semantic">По смыслу: обогрев тёплый, охлаждение синее</string>
+    <string name="palette_semantic">По смыслу: обогрев тёплый, охлаждение синее, остальное по теме</string>
     <string name="filled_active">Заливать активную плитку</string>
     <string name="icons_title">Иконки</string>
     <string name="icons_atlas">Atlas</string>
@@ -237,6 +237,26 @@
     <string name="theme_title">Тема виджетов</string>
     <string name="theme_auto">Авто</string>
     <string name="theme_hint">«Авто» переключает дневную и ночную тему вместе с режимом OneOS, который следует свету фар. «День» и «Ночь» оставляют одну тему всегда. Настройка общая для всех виджетов.</string>
+    <string name="theme_sync_launcher">Синхронизировать с AtlasLauncher</string>
+    <string name="theme_sync_opacity">Прозрачность фона из лаунчера</string>
+    <string name="theme_sync_status">Активно из AtlasLauncher: %1$s · %2$s · %3$d%%</string>
+    <string name="theme_sync_missing">AtlasLauncher не найден — используется локальная тема.</string>
+    <string name="color_theme_title">Цветовая схема</string>
+    <string name="color_theme_atlas">Atlas (Графит)</string>
+    <string name="color_theme_atlas_desc">Приглушённый серо-голубой акцент на графите</string>
+    <string name="color_theme_cobalt">Обсидиан + Кобальт</string>
+    <string name="color_theme_cobalt_desc">Глубокая база и чистый синий акцент</string>
+    <string name="color_theme_amber">Антрацит + Янтарь</string>
+    <string name="color_theme_amber_desc">Тёплая палитра в духе салона автомобиля</string>
+    <string name="color_theme_titanium">Титан (Монохром)</string>
+    <string name="color_theme_titanium_desc">Строгий нейтрал без цветных акцентов</string>
+    <string name="color_theme_teal">Сланец + Бирюза</string>
+    <string name="color_theme_teal_desc">Спокойный холодный оттенок для дня и ночи</string>
+    <string name="color_theme_champagne">Карбон + Шампань</string>
+    <string name="color_theme_champagne_desc">Сдержанный тёплый акцент без спора с обогревом</string>
+    <string name="color_theme_glass">Тонированное стекло</string>
+    <string name="color_theme_glass_desc">Полупрозрачные карточки с тонким светлым контуром</string>
+    <string name="card_opacity_synced_hint">Сейчас используется значение из AtlasLauncher (%1$d%%). Выключите «Прозрачность фона из лаунчера» на вкладке «Система», чтобы настраивать её отдельно.</string>
     <string name="kept_when_off">Обводить выбор при выключенном климате</string>
     <string name="kept_when_off_hint">Когда климат выключен, направления обдува, пресеты и AUTO не подсвечиваются. С этой настройкой сохранённый машиной выбор обводится рамкой, без неё не выделяется ничего.</string>
 

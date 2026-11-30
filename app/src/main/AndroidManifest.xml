@@ -19,6 +19,8 @@
         </intent>
         <package android:name="com.salat.gbinder" />
         <package android:name="com.geely.service.oneosapi" />
+        <package android:name="com.geely.atlaslauncher" />
+        <provider android:authorities="com.geely.atlaslauncher.theme" />
         <!-- A browser for the donation link; without one the dialog shows only its QR code. -->
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -132,6 +134,15 @@
             android:authorities="${applicationId}.backup"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <receiver
+            android:name=".ThemeSyncReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="com.geely.atlaslauncher.action.THEME_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".BootReceiver"

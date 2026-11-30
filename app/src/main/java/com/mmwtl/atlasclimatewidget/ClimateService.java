@@ -306,6 +306,7 @@ public final class ClimateService extends Service {
         running = true;
         startedAt = SystemClock.elapsedRealtime();
         prefs = new Prefs(this);
+        LauncherThemeSync.pull(this);
         lastNight = WidgetTheme.of(WidgetTheme.themed(this)).night;
         startInForeground();
         workerThread = new HandlerThread("climate-bridge");
@@ -905,8 +906,10 @@ public final class ClimateService extends Service {
         if (rendered == null) {
             return;
         }
-        String key = rendered.config.toJson() + "|" + WidgetTheme.of(context).night
-                + "|" + size.widthPx + "x" + size.heightPx + "|" + rendered.auto
+        WidgetTheme activeTheme = WidgetTheme.of(context);
+        int opacity = LauncherThemeSync.resolveOpacity(context, prefs, rendered.config, activeTheme.night);
+        String key = rendered.config.toJson() + "|" + activeTheme.theme.id + "|" + activeTheme.night
+                + "|" + opacity + "|" + size.widthPx + "x" + size.heightPx + "|" + rendered.auto
                 + "|" + rendered.appliedControl;
         Frame frame = new Frame(key, bitmaps);
         synchronized (FRAMES) {
@@ -947,7 +950,10 @@ public final class ClimateService extends Service {
                 : saved.forClimate(state);
         WidgetViews.Size size = widgetSize(context, widgetId);
         String scrubbed = scrubbing ? bar.strip : null;
-        String key = config.toJson() + "|" + WidgetTheme.of(context).night + "|" + size.widthPx + "x" + size.heightPx + "|" + scrubbed;
+        WidgetTheme activeTheme = WidgetTheme.of(context);
+        int opacity = LauncherThemeSync.resolveOpacity(context, prefs, config, activeTheme.night);
+        String key = config.toJson() + "|" + activeTheme.theme.id + "|" + activeTheme.night
+                + "|" + opacity + "|" + size.widthPx + "x" + size.heightPx + "|" + scrubbed;
         float quality = 1f;
         for (int attempt = 0; attempt < 3; attempt++) {
             try {

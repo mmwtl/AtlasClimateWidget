@@ -60,6 +60,7 @@ public final class WidgetSetupActivity extends ScaledActivity {
             return;
         }
         prefs = new Prefs(this);
+        LauncherThemeSync.pull(this);
         reconfigure = prefs.hasWidget(widgetId) || isPlaced(widgetId);
         // A new widget starts from the template; nothing is saved until it is confirmed.
         config = prefs.widget(widgetId);

@@ -85,8 +85,12 @@ final class WidgetViews {
         if (plan.strips.isEmpty()) {
             RemoteViews empty = new RemoteViews(packageName, R.layout.widget_empty);
             WidgetTheme theme = WidgetTheme.of(context);
-            empty.setInt(R.id.widget_empty, "setBackgroundResource",
-                    theme.night ? R.drawable.widget_card_night : R.drawable.widget_card_day);
+            if (theme.theme != AtlasTheme.ATLAS) {
+                empty.setInt(R.id.widget_empty, "setBackgroundColor", theme.card);
+            } else {
+                empty.setInt(R.id.widget_empty, "setBackgroundResource",
+                        theme.night ? R.drawable.widget_card_night : R.drawable.widget_card_day);
+            }
             empty.setTextColor(R.id.widget_empty_text, theme.textSecondary);
             if (interactive) {
                 empty.setOnClickPendingIntent(R.id.widget_empty, openSettings(context));
@@ -339,8 +343,12 @@ final class WidgetViews {
     static RemoteViews inactive(Context context) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_empty);
         WidgetTheme theme = WidgetTheme.of(context);
-        views.setInt(R.id.widget_empty, "setBackgroundResource",
-                theme.night ? R.drawable.widget_card_night : R.drawable.widget_card_day);
+        if (theme.theme != AtlasTheme.ATLAS) {
+            views.setInt(R.id.widget_empty, "setBackgroundColor", theme.card);
+        } else {
+            views.setInt(R.id.widget_empty, "setBackgroundResource",
+                    theme.night ? R.drawable.widget_card_night : R.drawable.widget_card_day);
+        }
         views.setTextColor(R.id.widget_empty_text, theme.textSecondary);
         views.setTextViewText(R.id.widget_empty_text, context.getText(R.string.widget_overlay_inactive));
         Intent intent = new Intent(context, MainActivity.class)

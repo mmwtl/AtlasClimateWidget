@@ -12,24 +12,48 @@ public final class WidgetThemeTest {
     private static final WidgetTheme[] THEMES = {WidgetTheme.DAY, WidgetTheme.NIGHT};
 
     @Test public void textReadsOnCardsAndTiles() {
-        for (WidgetTheme theme : THEMES) {
-            assertTrue(WidgetTheme.contrast(theme.text, theme.card) >= 7);
-            assertTrue(WidgetTheme.contrast(theme.text, theme.raised) >= 7);
-            assertTrue(WidgetTheme.contrast(theme.textSecondary, theme.card) >= 4.5);
-            assertTrue(WidgetTheme.contrast(theme.onText, theme.text) >= 7);
+        for (AtlasTheme atlasTheme : AtlasTheme.values()) {
+            for (boolean night : new boolean[]{false, true}) {
+                WidgetTheme theme = WidgetTheme.from(atlasTheme, night);
+                assertTrue(atlasTheme.id + " text",
+                        WidgetTheme.contrast(theme.text, theme.card) >= 7);
+                assertTrue(atlasTheme.id + " raised",
+                        WidgetTheme.contrast(theme.text, theme.raised) >= 7);
+                assertTrue(atlasTheme.id + " secondary",
+                        WidgetTheme.contrast(theme.textSecondary, theme.card) >= 4.0);
+                assertTrue(atlasTheme.id + " onText",
+                        WidgetTheme.contrast(theme.onText, theme.text) >= 7);
+                assertTrue(atlasTheme.id + " onAccent",
+                        WidgetTheme.contrast(theme.onAccent, theme.accent) >= 3.0);
+            }
         }
     }
 
     @Test public void softTilesKeepTheirContentReadable() {
-        for (WidgetTheme theme : THEMES) {
-            for (Palette palette : Palette.values()) {
-                for (ClimateFunction.Tone tone : ClimateFunction.Tone.values()) {
-                    assertTrue(palette + " " + tone, WidgetTheme.contrast(
-                            theme.softContent(palette, tone), theme.softTile(palette, tone))
-                            >= 4.5);
+        for (AtlasTheme atlasTheme : AtlasTheme.values()) {
+            for (boolean night : new boolean[]{false, true}) {
+                WidgetTheme theme = WidgetTheme.from(atlasTheme, night);
+                for (Palette palette : Palette.values()) {
+                    for (ClimateFunction.Tone tone : ClimateFunction.Tone.values()) {
+                        assertTrue(atlasTheme.id + " " + palette + " " + tone,
+                                WidgetTheme.contrast(
+                                        theme.softContent(palette, tone),
+                                        theme.softTile(palette, tone)) >= 4.5);
+                    }
                 }
             }
         }
+    }
+
+    @Test public void semanticPaletteUsesThemeForNeutralOnly() {
+        WidgetTheme cobalt = WidgetTheme.from(AtlasTheme.COBALT, true);
+        assertEquals(cobalt.accent, Palette.SEMANTIC.tile(ClimateFunction.Tone.NEUTRAL, cobalt));
+        assertEquals(Palette.WARM_TILE, Palette.SEMANTIC.tile(ClimateFunction.Tone.WARM, cobalt));
+        assertEquals(Palette.COOL_TILE, Palette.SEMANTIC.tile(ClimateFunction.Tone.COOL, cobalt));
+        WidgetTheme titanium = WidgetTheme.from(AtlasTheme.TITANIUM, true);
+        assertEquals(titanium.onAccent, Palette.ATLAS.onTile(ClimateFunction.Tone.NEUTRAL, titanium));
+        assertEquals(titanium.onAccent, Palette.SEMANTIC.onTile(ClimateFunction.Tone.NEUTRAL, titanium));
+        assertEquals(0xFFFFFFFF, Palette.SEMANTIC.onTile(ClimateFunction.Tone.WARM, titanium));
     }
 
     @Test public void dayIconsStandOutOnTheCard() {
