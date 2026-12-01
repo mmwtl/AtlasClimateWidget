@@ -1538,6 +1538,7 @@ public final class MainActivity extends ScaledActivity {
     private void addColorThemePicker(LinearLayout parent) {
         final boolean[] separate = {prefs.colorThemeSeparateDayNight()};
         final boolean[] editThemeNight = {editNight};
+        final boolean[] listExpanded = {false};
 
         Switch separateSwitch = switchRow(R.string.theme_separate_day_night, separate[0]);
         parent.addView(separateSwitch);
@@ -1551,6 +1552,36 @@ public final class MainActivity extends ScaledActivity {
         Ui.addSegment(modeRow, nightSegment);
         parent.addView(modeRow);
 
+        LinearLayout selectedHeader = new LinearLayout(this);
+        selectedHeader.setOrientation(LinearLayout.HORIZONTAL);
+        selectedHeader.setGravity(Gravity.CENTER_VERTICAL);
+        selectedHeader.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
+        selectedHeader.setClickable(true);
+        View[] headerDots = new View[3];
+        for (int d = 0; d < 3; d++) {
+            View dot = new View(this);
+            LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
+                    Ui.dp(this, 18), Ui.dp(this, 18));
+            dotParams.rightMargin = Ui.dp(this, d == 2 ? 10 : 5);
+            selectedHeader.addView(dot, dotParams);
+            headerDots[d] = dot;
+        }
+        LinearLayout headerTexts = vertical();
+        TextView headerTitle = Ui.text(this, "", 15, Ui.TEXT);
+        TextView headerSubtitle = Ui.text(this, "", 12, Ui.TEXT_SECONDARY);
+        headerTexts.addView(headerTitle);
+        headerTexts.addView(headerSubtitle);
+        selectedHeader.addView(headerTexts, new LinearLayout.LayoutParams(0,
+                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView headerChevron = Ui.text(this, "▾", 18, Ui.ACCENT);
+        LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        chevronParams.leftMargin = Ui.dp(this, 8);
+        selectedHeader.addView(headerChevron, chevronParams);
+        Ui.topMargin(selectedHeader, 8);
+        parent.addView(selectedHeader);
+
+        LinearLayout listHost = vertical();
         AtlasTheme[] themes = AtlasTheme.values();
         LinearLayout[] rows = new LinearLayout[themes.length];
         View[][] dotViews = new View[themes.length][3];
@@ -1563,6 +1594,24 @@ public final class MainActivity extends ScaledActivity {
 
             AtlasTheme active = prefs.colorTheme(targetNight);
             int strokeCol = targetNight ? 0x44FFFFFF : 0x33000000;
+
+            GradientDrawable headerBg = Ui.rounded(Ui.SURFACE_RAISED, Ui.dp(this, 8));
+            headerBg.setStroke(Ui.dp(this, 1), Ui.ACCENT);
+            selectedHeader.setBackground(headerBg);
+            headerTitle.setText(active.titleRes);
+            headerSubtitle.setText(active.subtitleRes);
+            headerChevron.setText(listExpanded[0] ? "▴" : "▾");
+            AtlasTheme.Palette activePreview = active.palette(targetNight);
+            int[] activeDots = {activePreview.card, activePreview.raised, activePreview.accent};
+            for (int d = 0; d < 3; d++) {
+                GradientDrawable circle = new GradientDrawable();
+                circle.setShape(GradientDrawable.OVAL);
+                circle.setColor(activeDots[d]);
+                circle.setStroke(Ui.dp(this, 1), strokeCol);
+                headerDots[d].setBackground(circle);
+            }
+            listHost.setVisibility(listExpanded[0] ? View.VISIBLE : View.GONE);
+
             for (int index = 0; index < themes.length; index++) {
                 GradientDrawable bg = Ui.rounded(Ui.SURFACE_RAISED, Ui.dp(this, 8));
                 if (themes[index] == active) {
@@ -1582,6 +1631,10 @@ public final class MainActivity extends ScaledActivity {
             }
         };
 
+        selectedHeader.setOnClickListener(view -> {
+            listExpanded[0] = !listExpanded[0];
+            refreshSelection.run();
+        });
         separateSwitch.setOnCheckedChangeListener((view, checked) -> {
             separate[0] = checked;
             prefs.setColorThemeSeparateDayNight(checked, editThemeNight[0]);
@@ -1636,8 +1689,9 @@ public final class MainActivity extends ScaledActivity {
             });
             rows[index] = row;
             Ui.topMargin(row, 8);
-            parent.addView(row);
+            listHost.addView(row);
         }
+        parent.addView(listHost);
         refreshSelection.run();
     }
 
