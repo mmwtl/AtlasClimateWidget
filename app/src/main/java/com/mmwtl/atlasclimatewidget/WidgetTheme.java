@@ -88,8 +88,8 @@ final class WidgetTheme {
     /** The mode and active colour theme of the context's configuration; see {@link #themed}. */
     static WidgetTheme of(Context context) {
         Prefs prefs = new Prefs(context);
-        AtlasTheme active = LauncherThemeSync.resolveTheme(context, prefs);
         boolean night = isNight(context.getResources().getConfiguration());
+        AtlasTheme active = LauncherThemeSync.resolveTheme(context, prefs, night);
         return from(active, night);
     }
 

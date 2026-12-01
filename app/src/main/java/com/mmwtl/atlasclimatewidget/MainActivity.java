@@ -1477,15 +1477,23 @@ public final class MainActivity extends ScaledActivity {
         boolean syncOn = prefs.themeSyncLauncher();
         boolean launcherReady = syncOn && LauncherThemeSync.isLauncherAvailable(this, prefs);
         if (launcherReady) {
-            AtlasTheme active = LauncherThemeSync.resolveTheme(this, prefs);
+            AtlasTheme dayTheme = LauncherThemeSync.resolveTheme(this, prefs, false);
+            AtlasTheme nightTheme = LauncherThemeSync.resolveTheme(this, prefs, true);
             int mode = LauncherThemeSync.resolveMode(this, prefs);
             int modeTitle = mode == WidgetTheme.FIXED_DAY ? R.string.colors_day
                     : mode == WidgetTheme.FIXED_NIGHT ? R.string.colors_night
                     : R.string.theme_auto;
-            boolean nightNow = WidgetTheme.of(WidgetTheme.themed(this)).night;
-            int opacity = LauncherThemeSync.resolveOpacity(this, prefs, config, nightNow);
-            themeControlsHost.addView(hint(getString(R.string.theme_sync_status,
-                    getString(active.titleRes), getString(modeTitle), opacity)));
+            int dayOpacity = LauncherThemeSync.resolveOpacity(this, prefs, config, false);
+            int nightOpacity = LauncherThemeSync.resolveOpacity(this, prefs, config, true);
+            if (dayTheme != nightTheme || dayOpacity != nightOpacity) {
+                themeControlsHost.addView(hint(getString(R.string.theme_sync_status_split,
+                        getString(dayTheme.titleRes), dayOpacity,
+                        getString(nightTheme.titleRes), nightOpacity,
+                        getString(modeTitle))));
+            } else {
+                themeControlsHost.addView(hint(getString(R.string.theme_sync_status,
+                        getString(nightTheme.titleRes), getString(modeTitle), nightOpacity)));
+            }
             Switch opacitySwitch = switchRow(R.string.theme_sync_opacity, prefs.syncOpacity());
             opacitySwitch.setOnCheckedChangeListener((view, checked) -> {
                 prefs.setSyncOpacity(checked);
@@ -1528,18 +1536,74 @@ public final class MainActivity extends ScaledActivity {
     }
 
     private void addColorThemePicker(LinearLayout parent) {
+        final boolean[] separate = {prefs.colorThemeSeparateDayNight()};
+        final boolean[] editThemeNight = {editNight};
+
+        Switch separateSwitch = switchRow(R.string.theme_separate_day_night, separate[0]);
+        parent.addView(separateSwitch);
+
+        LinearLayout modeRow = new LinearLayout(this);
+        modeRow.setOrientation(LinearLayout.HORIZONTAL);
+        Ui.topMargin(modeRow, 8);
+        TextView daySegment = Ui.segment(this, R.string.colors_day);
+        TextView nightSegment = Ui.segment(this, R.string.colors_night);
+        Ui.addSegment(modeRow, daySegment);
+        Ui.addSegment(modeRow, nightSegment);
+        parent.addView(modeRow);
+
         AtlasTheme[] themes = AtlasTheme.values();
         LinearLayout[] rows = new LinearLayout[themes.length];
+        View[][] dotViews = new View[themes.length][3];
         Runnable refreshSelection = () -> {
-            AtlasTheme active = prefs.colorTheme();
+            boolean isSep = separate[0];
+            boolean targetNight = isSep ? editThemeNight[0] : editNight;
+            modeRow.setVisibility(isSep ? View.VISIBLE : View.GONE);
+            Ui.setSegmentSelected(this, daySegment, !editThemeNight[0]);
+            Ui.setSegmentSelected(this, nightSegment, editThemeNight[0]);
+
+            AtlasTheme active = prefs.colorTheme(targetNight);
+            int strokeCol = targetNight ? 0x44FFFFFF : 0x33000000;
             for (int index = 0; index < themes.length; index++) {
                 GradientDrawable bg = Ui.rounded(Ui.SURFACE_RAISED, Ui.dp(this, 8));
                 if (themes[index] == active) {
                     bg.setStroke(Ui.dp(this, 2), Ui.ACCENT);
                 }
                 rows[index].setBackground(bg);
+
+                AtlasTheme.Palette preview = themes[index].palette(targetNight);
+                int[] dots = {preview.card, preview.raised, preview.accent};
+                for (int d = 0; d < dots.length; d++) {
+                    GradientDrawable circle = new GradientDrawable();
+                    circle.setShape(GradientDrawable.OVAL);
+                    circle.setColor(dots[d]);
+                    circle.setStroke(Ui.dp(this, 1), strokeCol);
+                    dotViews[index][d].setBackground(circle);
+                }
             }
         };
+
+        separateSwitch.setOnCheckedChangeListener((view, checked) -> {
+            separate[0] = checked;
+            prefs.setColorThemeSeparateDayNight(checked, editThemeNight[0]);
+            refreshSelection.run();
+            rebuildColors();
+            globalChanged();
+        });
+        daySegment.setOnClickListener(view -> {
+            editThemeNight[0] = false;
+            editNight = false;
+            refreshSelection.run();
+            rebuildColors();
+            refreshPreview();
+        });
+        nightSegment.setOnClickListener(view -> {
+            editThemeNight[0] = true;
+            editNight = true;
+            refreshSelection.run();
+            rebuildColors();
+            refreshPreview();
+        });
+
         for (int index = 0; index < themes.length; index++) {
             AtlasTheme item = themes[index];
             LinearLayout row = new LinearLayout(this);
@@ -1547,19 +1611,13 @@ public final class MainActivity extends ScaledActivity {
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
             row.setClickable(true);
-            AtlasTheme.Palette preview = item.night;
-            int[] dots = {preview.card, preview.raised, preview.accent};
-            for (int d = 0; d < dots.length; d++) {
+            for (int d = 0; d < 3; d++) {
                 View dot = new View(this);
-                GradientDrawable circle = new GradientDrawable();
-                circle.setShape(GradientDrawable.OVAL);
-                circle.setColor(dots[d]);
-                circle.setStroke(Ui.dp(this, 1), 0x44FFFFFF);
-                dot.setBackground(circle);
                 LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(
                         Ui.dp(this, 18), Ui.dp(this, 18));
-                dotParams.rightMargin = Ui.dp(this, d == dots.length - 1 ? 10 : 5);
+                dotParams.rightMargin = Ui.dp(this, d == 2 ? 10 : 5);
                 row.addView(dot, dotParams);
+                dotViews[index][d] = dot;
             }
             LinearLayout texts = vertical();
             texts.addView(Ui.text(this, item.titleRes, 15, Ui.TEXT));
@@ -1567,7 +1625,11 @@ public final class MainActivity extends ScaledActivity {
             row.addView(texts, new LinearLayout.LayoutParams(0,
                     ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             row.setOnClickListener(view -> {
-                prefs.setColorTheme(item);
+                if (separate[0]) {
+                    prefs.setColorTheme(item, editThemeNight[0]);
+                } else {
+                    prefs.setColorTheme(item);
+                }
                 refreshSelection.run();
                 rebuildColors();
                 globalChanged();
@@ -1753,7 +1815,7 @@ public final class MainActivity extends ScaledActivity {
             }
         }));
         colorsHost.addView(cardColorButton(WidgetTheme.from(
-                LauncherThemeSync.resolveTheme(this, prefs), editNight)));
+                LauncherThemeSync.resolveTheme(this, prefs, editNight), editNight)));
     }
 
     private RadioGroup paletteGroup(Palette checked, Consumer<Palette> listener) {

@@ -27,6 +27,9 @@ final class SettingsBackup {
     int themeMode = WidgetTheme.AUTO;
     boolean themeSyncLauncher = true;
     String colorTheme = AtlasTheme.ATLAS.id;
+    boolean colorThemeSeparate;
+    String colorThemeDay = AtlasTheme.ATLAS.id;
+    String colorThemeNight = AtlasTheme.ATLAS.id;
     boolean syncOpacity = true;
     boolean directCar;
     String fanPresets = "AUTO";
@@ -76,6 +79,9 @@ final class SettingsBackup {
             settings.put("themeMode", themeMode);
             settings.put("themeSyncLauncher", themeSyncLauncher);
             settings.put("colorTheme", colorTheme);
+            settings.put("colorThemeSeparate", colorThemeSeparate);
+            settings.put("colorThemeDay", colorThemeDay);
+            settings.put("colorThemeNight", colorThemeNight);
             settings.put("syncOpacity", syncOpacity);
             settings.put("directCar", directCar);
             settings.put("fanPresets", fanPresets);
@@ -165,6 +171,9 @@ final class SettingsBackup {
             backup.themeMode = WidgetTheme.validMode(settings.optInt("themeMode", WidgetTheme.AUTO));
             backup.themeSyncLauncher = settings.optBoolean("themeSyncLauncher", true);
             backup.colorTheme = AtlasTheme.fromId(settings.optString("colorTheme", AtlasTheme.ATLAS.id)).id;
+            backup.colorThemeSeparate = settings.optBoolean("colorThemeSeparate", false);
+            backup.colorThemeDay = AtlasTheme.fromId(settings.optString("colorThemeDay", backup.colorTheme)).id;
+            backup.colorThemeNight = AtlasTheme.fromId(settings.optString("colorThemeNight", backup.colorTheme)).id;
             backup.syncOpacity = settings.optBoolean("syncOpacity", true);
             backup.directCar = settings.optBoolean("directCar", false);
             backup.fanPresets = settings.optString("fanPresets", backup.fanPresets);
