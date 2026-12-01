@@ -318,6 +318,7 @@ final class WidgetConfig {
     TileStyle tileStyle = TileStyle.TILE;
 
     Palette palette = Palette.ATLAS;
+    boolean semanticTileColors = true;
     boolean filledActive = true;
     IconSet iconSet = IconSet.ATLAS;
     /** {@link #THEME_CARD_COLOR} follows the day and night theme; any other stays as is. */
@@ -682,6 +683,7 @@ final class WidgetConfig {
             json.put("columns", columns);
             json.put("tileStyle", tileStyle.name());
             json.put("palette", palette.name());
+            json.put("semanticTileColors", semanticTileColors);
             json.put("filledActive", filledActive);
             json.put("iconSet", iconSet.name());
             json.put("cardColor", cardColor);
@@ -843,6 +845,12 @@ final class WidgetConfig {
         config.tileStyle = enumValue(TileStyle.class, json.optString("tileStyle"),
                 config.tileStyle);
         config.palette = enumValue(Palette.class, json.optString("palette"), config.palette);
+        if (json.has("semanticTileColors")) {
+            config.semanticTileColors = json.optBoolean("semanticTileColors", true);
+        } else {
+            config.semanticTileColors = config.palette == Palette.SEMANTIC
+                    || config.palette == Palette.ATLAS;
+        }
         config.filledActive = json.optBoolean("filledActive", config.filledActive);
         config.iconSet = enumValue(IconSet.class, json.optString("iconSet"), config.iconSet);
         int version = json.optInt("version", 1);

@@ -29,49 +29,76 @@ enum Palette {
         this.softContent = softContent;
     }
 
+    boolean isSemantic(boolean semantic) {
+        return semantic || this == SEMANTIC;
+    }
+
     boolean followsTheme(ClimateFunction.Tone tone) {
-        return this == ATLAS || (this == SEMANTIC && tone == ClimateFunction.Tone.NEUTRAL);
+        return followsTheme(tone, this == SEMANTIC);
+    }
+
+    boolean followsTheme(ClimateFunction.Tone tone, boolean semantic) {
+        if (isSemantic(semantic) && tone != ClimateFunction.Tone.NEUTRAL) {
+            return false;
+        }
+        return this == ATLAS || this == SEMANTIC;
     }
 
     int tile(ClimateFunction.Tone tone) {
-        return tile(tone, WidgetTheme.NIGHT);
+        return tile(tone, WidgetTheme.NIGHT, this == SEMANTIC);
     }
 
     int tile(ClimateFunction.Tone tone, WidgetTheme theme) {
-        if (this == SEMANTIC && tone == ClimateFunction.Tone.WARM) {
+        return tile(tone, theme, this == SEMANTIC);
+    }
+
+    int tile(ClimateFunction.Tone tone, WidgetTheme theme, boolean semantic) {
+        if (isSemantic(semantic) && tone == ClimateFunction.Tone.WARM) {
             return WARM_TILE;
         }
-        if (this == SEMANTIC && tone == ClimateFunction.Tone.COOL) {
+        if (isSemantic(semantic) && tone == ClimateFunction.Tone.COOL) {
             return COOL_TILE;
         }
-        if (followsTheme(tone) && theme != null) {
+        if (followsTheme(tone, semantic) && theme != null) {
             return theme.accent;
         }
         return tile;
     }
 
     int onTile(ClimateFunction.Tone tone, WidgetTheme theme) {
-        if (followsTheme(tone) && theme != null) {
+        return onTile(tone, theme, this == SEMANTIC);
+    }
+
+    int onTile(ClimateFunction.Tone tone, WidgetTheme theme, boolean semantic) {
+        if (followsTheme(tone, semantic) && theme != null) {
             return theme.onAccent;
         }
         return 0xFFFFFFFF;
     }
 
     int softTile(ClimateFunction.Tone tone) {
-        if (this == SEMANTIC && tone == ClimateFunction.Tone.WARM) {
+        return softTile(tone, this == SEMANTIC);
+    }
+
+    int softTile(ClimateFunction.Tone tone, boolean semantic) {
+        if (isSemantic(semantic) && tone == ClimateFunction.Tone.WARM) {
             return WARM_SOFT_TILE;
         }
-        if (this == SEMANTIC && tone == ClimateFunction.Tone.COOL) {
+        if (isSemantic(semantic) && tone == ClimateFunction.Tone.COOL) {
             return COOL_SOFT_TILE;
         }
         return softTile;
     }
 
     int softContent(ClimateFunction.Tone tone) {
-        if (this == SEMANTIC && tone == ClimateFunction.Tone.WARM) {
+        return softContent(tone, this == SEMANTIC);
+    }
+
+    int softContent(ClimateFunction.Tone tone, boolean semantic) {
+        if (isSemantic(semantic) && tone == ClimateFunction.Tone.WARM) {
             return WARM_SOFT_CONTENT;
         }
-        if (this == SEMANTIC && tone == ClimateFunction.Tone.COOL) {
+        if (isSemantic(semantic) && tone == ClimateFunction.Tone.COOL) {
             return COOL_SOFT_CONTENT;
         }
         return softContent;

@@ -56,6 +56,23 @@ public final class WidgetThemeTest {
         assertEquals(0xFFFFFFFF, Palette.SEMANTIC.onTile(ClimateFunction.Tone.WARM, titanium));
     }
 
+    @Test public void semanticFlagWorksOverAnyThemeOrPalette() {
+        WidgetTheme cobalt = WidgetTheme.from(AtlasTheme.COBALT, true);
+        assertEquals(Palette.WARM_TILE,
+                Palette.ATLAS.tile(ClimateFunction.Tone.WARM, cobalt, true));
+        assertEquals(Palette.COOL_TILE,
+                Palette.ATLAS.tile(ClimateFunction.Tone.COOL, cobalt, true));
+        assertEquals(cobalt.accent,
+                Palette.ATLAS.tile(ClimateFunction.Tone.NEUTRAL, cobalt, true));
+        assertEquals(cobalt.accent,
+                Palette.ATLAS.tile(ClimateFunction.Tone.WARM, cobalt, false));
+
+        assertEquals(Palette.WARM_TILE,
+                Palette.VIOLET.tile(ClimateFunction.Tone.WARM, cobalt, true));
+        assertEquals(Palette.VIOLET.tile(ClimateFunction.Tone.NEUTRAL),
+                Palette.VIOLET.tile(ClimateFunction.Tone.NEUTRAL, cobalt, true));
+    }
+
     @Test public void dayIconsStandOutOnTheCard() {
         for (Palette palette : Palette.values()) {
             for (ClimateFunction.Tone tone : ClimateFunction.Tone.values()) {

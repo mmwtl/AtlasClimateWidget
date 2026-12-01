@@ -1752,14 +1752,19 @@ public final class MainActivity extends ScaledActivity {
                 config.dayPalette = palette;
             }
         }));
-        colorsHost.addView(cardColorButton(editNight ? WidgetTheme.NIGHT : WidgetTheme.DAY));
+        colorsHost.addView(cardColorButton(WidgetTheme.from(
+                LauncherThemeSync.resolveTheme(this, prefs), editNight)));
     }
 
     private RadioGroup paletteGroup(Palette checked, Consumer<Palette> listener) {
+        Palette effective = checked == Palette.SEMANTIC ? Palette.ATLAS : checked;
         RadioGroup palettes = radioGroup();
         for (Palette palette : Palette.values()) {
+            if (palette == Palette.SEMANTIC) {
+                continue;
+            }
             RadioButton button = radio(palette.titleRes);
-            button.setChecked(checked == palette);
+            button.setChecked(effective == palette);
             button.setOnCheckedChangeListener((view, on) -> {
                 if (on) {
                     listener.accept(palette);
@@ -2236,6 +2241,22 @@ public final class MainActivity extends ScaledActivity {
         appearanceHost.removeAllViews();
         appearanceHost.addView(configSwitch(R.string.filled_active, config.filledActive,
                 value -> config.filledActive = value));
+        boolean semanticOn = config.semanticTileColors
+                || config.palette == Palette.SEMANTIC
+                || config.dayPalette == Palette.SEMANTIC;
+        appearanceHost.addView(configSwitch(R.string.semantic_tile_colors, semanticOn,
+                value -> {
+                    config.semanticTileColors = value;
+                    if (!value) {
+                        if (config.palette == Palette.SEMANTIC) {
+                            config.palette = Palette.ATLAS;
+                        }
+                        if (config.dayPalette == Palette.SEMANTIC) {
+                            config.dayPalette = Palette.ATLAS;
+                        }
+                    }
+                }));
+        appearanceHost.addView(hint(R.string.semantic_tile_colors_hint));
         appearanceHost.addView(label(R.string.icons_title));
         RadioGroup iconSets = radioGroup();
         for (WidgetConfig.IconSet set : WidgetConfig.IconSet.values()) {

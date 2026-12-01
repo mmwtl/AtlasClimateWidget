@@ -180,6 +180,8 @@
     <string name="palette_emerald">Изумрудный</string>
     <string name="palette_violet">Фиолетовый</string>
     <string name="palette_semantic">По смыслу: обогрев тёплый, охлаждение синее, остальное по теме</string>
+    <string name="semantic_tile_colors">Раскрашивать кнопки по функциям</string>
+    <string name="semantic_tile_colors_hint">Обогрев — тёплым, охлаждение — синим, остальные кнопки — цветом темы или выбранной палитры.</string>
     <string name="filled_active">Заливать активную плитку</string>
     <string name="icons_title">Иконки</string>
     <string name="icons_atlas">Atlas</string>

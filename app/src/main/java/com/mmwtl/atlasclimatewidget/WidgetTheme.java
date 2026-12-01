@@ -136,24 +136,36 @@ final class WidgetTheme {
     }
 
     int softTile(Palette palette, ClimateFunction.Tone tone) {
-        if (palette.followsTheme(tone)) {
+        return softTile(palette, tone, palette == Palette.SEMANTIC);
+    }
+
+    int softTile(Palette palette, ClimateFunction.Tone tone, boolean semantic) {
+        if (palette.followsTheme(tone, semantic)) {
             return softTile;
         }
-        return night ? palette.softTile(tone)
-                : mix(0xFFFFFFFF, palette.tile(tone, this), 0.26f);
+        return night ? palette.softTile(tone, semantic)
+                : mix(0xFFFFFFFF, palette.tile(tone, this, semantic), 0.26f);
     }
 
     int softContent(Palette palette, ClimateFunction.Tone tone) {
-        if (palette.followsTheme(tone)) {
+        return softContent(palette, tone, palette == Palette.SEMANTIC);
+    }
+
+    int softContent(Palette palette, ClimateFunction.Tone tone, boolean semantic) {
+        if (palette.followsTheme(tone, semantic)) {
             return softContent;
         }
-        return night ? palette.softContent(tone)
-                : mix(palette.tile(tone, this), 0xFF000000, 0.45f);
+        return night ? palette.softContent(tone, semantic)
+                : mix(palette.tile(tone, this, semantic), 0xFF000000, 0.45f);
     }
 
     /** A lit icon without a tile under it, as in the icon tile style. */
     int litIcon(Palette palette, ClimateFunction.Tone tone) {
-        int base = palette.tile(tone, this);
+        return litIcon(palette, tone, palette == Palette.SEMANTIC);
+    }
+
+    int litIcon(Palette palette, ClimateFunction.Tone tone, boolean semantic) {
+        int base = palette.tile(tone, this, semantic);
         return night ? base : mix(base, 0xFF000000, DAY_ICON_SHADE);
     }
 

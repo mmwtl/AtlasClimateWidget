@@ -48,6 +48,7 @@ final class WidgetRenderer {
     private final int cardColor;
     private final int cardOpacityPercent;
     private final Palette palette;
+    private final boolean semanticTileColors;
     private final ClimateCommands.TempRange range;
     private final float dp;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -75,6 +76,7 @@ final class WidgetRenderer {
         this.cardOpacityPercent = LauncherThemeSync.resolveOpacity(context, new Prefs(context),
                 config, mode.night);
         this.palette = config.palette(mode.night);
+        this.semanticTileColors = config.semanticTileColors || this.palette == Palette.SEMANTIC;
         this.range = ClimateCommands.tempRange(state);
         this.dp = plan.density;
     }
@@ -1400,17 +1402,18 @@ final class WidgetRenderer {
         int content;
         int unlit;
         if (iconStyle) {
-            content = active ? theme.litIcon(palette, function.tone) : theme.text;
+            content = active ? theme.litIcon(palette, function.tone, semanticTileColors)
+                    : theme.text;
             unlit = withAlpha(theme.text, 56);
         } else {
             int background;
             if (active && config.filledActive) {
-                background = palette.tile(function.tone, theme);
-                content = palette.onTile(function.tone, theme);
+                background = palette.tile(function.tone, theme, semanticTileColors);
+                content = palette.onTile(function.tone, theme, semanticTileColors);
                 unlit = withAlpha(content, 90);
             } else if (active) {
-                background = theme.softTile(palette, function.tone);
-                content = theme.softContent(palette, function.tone);
+                background = theme.softTile(palette, function.tone, semanticTileColors);
+                content = theme.softContent(palette, function.tone, semanticTileColors);
                 unlit = withAlpha(theme.text, 56);
             } else {
                 background = theme.raised;
@@ -1426,7 +1429,8 @@ final class WidgetRenderer {
             }
         }
         if (kept && iconStyle) {
-            content = withAlpha(theme.litIcon(palette, function.tone), DORMANT_KEPT_ALPHA);
+            content = withAlpha(theme.litIcon(palette, function.tone, semanticTileColors),
+                    DORMANT_KEPT_ALPHA);
         } else if (kept) {
             content = withAlpha(theme.text, DORMANT_KEPT_ALPHA);
         } else if (dormant) {
@@ -1540,7 +1544,7 @@ final class WidgetRenderer {
         paint.setShader(null);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(stroke);
-        paint.setColor(withAlpha(palette.tile(tone, theme), 170));
+        paint.setColor(withAlpha(palette.tile(tone, theme, semanticTileColors), 170));
         RectF inset = new RectF(shape);
         inset.inset(stroke / 2f, stroke / 2f);
         float r = Math.max(0f, radius - stroke / 2f);

@@ -218,8 +218,14 @@ public final class WidgetConfigTest {
         assertEquals(1, config.functions.size());
         assertEquals(WidgetConfig.COLUMNS_MAX, config.columns);
         assertEquals(Palette.ATLAS, config.palette);
+        assertTrue(config.semanticTileColors);
         assertEquals(WidgetConfig.IconSet.ATLAS, config.iconSet);
         assertEquals(12, WidgetConfig.fromJson("broken").functions.size());
+
+        WidgetConfig off = new WidgetConfig();
+        assertTrue(off.semanticTileColors);
+        off.semanticTileColors = false;
+        assertFalse(WidgetConfig.fromJson(off.toJson()).semanticTileColors);
     }
 
     @Test public void iconSetPicksStockIconsWithAtlasFallback() {
