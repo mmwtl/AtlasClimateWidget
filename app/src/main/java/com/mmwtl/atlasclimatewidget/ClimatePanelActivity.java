@@ -32,6 +32,10 @@ public final class ClimatePanelActivity extends Activity {
     private static final long HOLD_INITIAL_MS = 400L;
     private static final long HOLD_MIN_MS = 180L;
     private static final float HOLD_FACTOR = 0.8f;
+    /** Keep-alive lease for GInputBridge's temporary media-control lock while steering is active. */
+    static final int MEDIA_LOCK_DURATION_SEC = 4;
+    static final long MEDIA_LOCK_REFRESH_MS = 2000L;
+    static final int MEDIA_LOCK_RELEASE_SEC = 1;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable idleClose = this::finish;
@@ -41,9 +45,23 @@ public final class ClimatePanelActivity extends Activity {
     private boolean resumed;
     private OneOsPanelKeys steering;
     private boolean steeringSubscribed;
+    private boolean mediaLockActive;
     private WidgetConfig.Block steeringTarget;
     private int heldKey;
     private long holdDelayMs;
+
+    private final Runnable mediaLockRefresh = new Runnable() {
+        @Override
+        public void run() {
+            if (!mediaLockActive || !steeringSubscribed || !resumed || !hasWindowFocus()
+                    || isFinishing()) {
+                releaseMediaLock();
+                return;
+            }
+            Gib.temporaryDisableMediaControl(ClimatePanelActivity.this, MEDIA_LOCK_DURATION_SEC);
+            main.postDelayed(this, MEDIA_LOCK_REFRESH_MS);
+        }
+    };
 
     private final Runnable holdRepeat = new Runnable() {
         @Override
@@ -81,8 +99,11 @@ public final class ClimatePanelActivity extends Activity {
         @Override
         public void onSubscriptionChanged(boolean active) {
             steeringSubscribed = active;
-            if (!active) {
+            if (active && resumed && hasWindowFocus() && !isFinishing()) {
+                startMediaLock();
+            } else {
                 stopHold();
+                releaseMediaLock();
             }
             updateSteeringFocus();
         }
@@ -189,16 +210,34 @@ public final class ClimatePanelActivity extends Activity {
                     steering = new OneOsPanelKeys(this, keys, steeringListener);
                     steering.open();
                 }
+            } else if (steeringSubscribed && !mediaLockActive) {
+                startMediaLock();
             }
             updateSteeringFocus();
         } else {
             stopHold();
             steeringSubscribed = false;
+            releaseMediaLock();
             if (steering != null) {
                 steering.close();
                 steering = null;
             }
             updateSteeringFocus();
+        }
+    }
+
+    private void startMediaLock() {
+        main.removeCallbacks(mediaLockRefresh);
+        mediaLockActive = true;
+        Gib.temporaryDisableMediaControl(this, MEDIA_LOCK_DURATION_SEC);
+        main.postDelayed(mediaLockRefresh, MEDIA_LOCK_REFRESH_MS);
+    }
+
+    private void releaseMediaLock() {
+        main.removeCallbacks(mediaLockRefresh);
+        if (mediaLockActive) {
+            mediaLockActive = false;
+            Gib.temporaryDisableMediaControl(this, MEDIA_LOCK_RELEASE_SEC);
         }
     }
 

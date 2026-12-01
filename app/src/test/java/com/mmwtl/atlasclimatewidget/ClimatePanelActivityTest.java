@@ -40,6 +40,8 @@ import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowLooper;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 @RunWith(RobolectricTestRunner.class)
@@ -67,7 +69,66 @@ public final class ClimatePanelActivityTest {
             assertNull(panelView(controller.get()).steeringFocus());
             assertNull(oneOs.services);
             assertNull(oneOs.listener);
+            assertTrue(mediaLockDurations(app).isEmpty());
         }
+    }
+
+    @Test
+    public void steeringLocksAndReleasesBridgeMediaControlWhileSubscribed() throws Exception {
+        ShadowApplication app = Shadows.shadowOf(RuntimeEnvironment.getApplication());
+        TestOneOs oneOs = new TestOneOs();
+        ComponentName component = new ComponentName("com.geely.service.oneosapi",
+                "com.geely.service.oneosapi.OneOSApiService");
+        app.setComponentNameAndServiceForBindServiceForIntent(
+                new Intent().setComponent(component), component, oneOs);
+
+        try (ActivityController<ClimatePanelActivity> controller = open()) {
+            controller.windowFocusChanged(true);
+            ShadowLooper.idleMainLooper();
+            assertTrue(mediaLockDurations(app).isEmpty());
+
+            oneOs.ready = true;
+            oneOs.services.onServiceChanged(8);
+            ShadowLooper.idleMainLooper();
+            assertEquals(List.of(ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC),
+                    mediaLockDurations(app));
+
+            ShadowLooper.idleMainLooper(ClimatePanelActivity.MEDIA_LOCK_REFRESH_MS,
+                    TimeUnit.MILLISECONDS);
+            assertEquals(List.of(ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC,
+                    ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC), mediaLockDurations(app));
+
+            controller.windowFocusChanged(false);
+            ShadowLooper.idleMainLooper(ClimatePanelActivity.MEDIA_LOCK_REFRESH_MS * 2,
+                    TimeUnit.MILLISECONDS);
+            assertEquals(List.of(ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC,
+                    ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC,
+                    ClimatePanelActivity.MEDIA_LOCK_RELEASE_SEC), mediaLockDurations(app));
+
+            app.clearBroadcastIntents();
+            controller.windowFocusChanged(true);
+            ShadowLooper.idleMainLooper();
+            assertEquals(List.of(ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC),
+                    mediaLockDurations(app));
+
+            controller.get().finish();
+            controller.pause();
+            ShadowLooper.idleMainLooper(ClimatePanelActivity.MEDIA_LOCK_REFRESH_MS * 2,
+                    TimeUnit.MILLISECONDS);
+            assertEquals(List.of(ClimatePanelActivity.MEDIA_LOCK_DURATION_SEC,
+                    ClimatePanelActivity.MEDIA_LOCK_RELEASE_SEC), mediaLockDurations(app));
+        }
+    }
+
+    private static List<Integer> mediaLockDurations(ShadowApplication app) {
+        List<Integer> durations = new ArrayList<>();
+        for (Intent intent : app.getBroadcastIntents()) {
+            if (Gib.TEMPORARY_DISABLE_MEDIA_CONTROL.equals(intent.getAction())) {
+                assertEquals(Gib.PACKAGE, intent.getPackage());
+                durations.add(intent.getIntExtra(Gib.EXTRA_DURATION, 0));
+            }
+        }
+        return durations;
     }
 
     @Test

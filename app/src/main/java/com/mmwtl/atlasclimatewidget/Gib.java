@@ -23,6 +23,8 @@ final class Gib {
     static final String GET_FLOAT_SENSOR = PACKAGE + ".GET_FLOAT_SENSOR";
     static final String LISTEN_SENSOR_CHANGES = PACKAGE + ".LISTEN_SENSOR_CHANGES";
     static final String CAR_FUNCTION = PACKAGE + ".CAR_FUNCTION";
+    static final String TEMPORARY_DISABLE_MEDIA_CONTROL =
+            PACKAGE + ".TEMPORARY_DISABLE_MEDIA_CONTROL";
 
     static final String PROPERTY_INT_RESULT = PACKAGE + ".PROPERTY_INT_RESULT";
     static final String PROPERTY_INT_CHANGED = PACKAGE + ".PROPERTY_INT_CHANGED";
@@ -35,6 +37,7 @@ final class Gib {
     static final String EXTRA_AREA = "area";
     static final String EXTRA_VALUE = "value";
     static final String EXTRA_FUNCTION = "function";
+    static final String EXTRA_DURATION = "duration";
 
     /** Area the bridge uses when a request has no {@code area} extra. */
     static final int AREA_GLOBAL = Integer.MIN_VALUE;
@@ -85,6 +88,16 @@ final class Gib {
                 .putExtra(EXTRA_FUNCTION, function));
     }
 
+    /** Temporarily suppresses GInputBridge's steering-wheel media control for {@code durationSeconds}. */
+    static void temporaryDisableMediaControl(Context context, int durationSeconds) {
+        if (durationSeconds <= 0) {
+            return;
+        }
+        send(context, new Intent(TEMPORARY_DISABLE_MEDIA_CONTROL)
+                .setPackage(PACKAGE)
+                .putExtra(EXTRA_DURATION, durationSeconds));
+    }
+
     private static Intent request(String action, int id, int area) {
         return new Intent(action)
                 .setPackage(PACKAGE)
@@ -95,11 +108,16 @@ final class Gib {
     private static void send(Context context, Intent intent) {
         if (AppLog.debugEnabled() && !intent.getAction().startsWith(PACKAGE + ".LISTEN")) {
             String action = intent.getAction();
-            AppLog.debug("-> " + action.substring(action.lastIndexOf('.') + 1)
-                    + " id=" + intent.getIntExtra(EXTRA_ID, 0)
-                    + " area=" + intent.getIntExtra(EXTRA_AREA, 0)
-                    + " value=" + extra(intent, EXTRA_VALUE)
-                    + " fn=" + intent.getStringExtra(EXTRA_FUNCTION));
+            String name = action.substring(action.lastIndexOf('.') + 1);
+            if (TEMPORARY_DISABLE_MEDIA_CONTROL.equals(action)) {
+                AppLog.debug("-> " + name + " duration=" + intent.getIntExtra(EXTRA_DURATION, 0));
+            } else {
+                AppLog.debug("-> " + name
+                        + " id=" + intent.getIntExtra(EXTRA_ID, 0)
+                        + " area=" + intent.getIntExtra(EXTRA_AREA, 0)
+                        + " value=" + extra(intent, EXTRA_VALUE)
+                        + " fn=" + intent.getStringExtra(EXTRA_FUNCTION));
+            }
         }
         try {
             context.sendBroadcast(intent);

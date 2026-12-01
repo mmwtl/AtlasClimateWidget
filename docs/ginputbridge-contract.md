@@ -9,6 +9,7 @@
 | `LISTEN_PROPERTY_CHANGES` | `id`, `area` | подписка на изменения `id_area` |
 | `GET_FLOAT_SENSOR`, `LISTEN_SENSOR_CHANGES` | `id` | датчики температуры, Fuel Percentage `4211968`, запас хода на топливе `1054720` |
 | `CAR_FUNCTION` | `function` | `ME_HOT`, `ME_COLD`, `CLIMATE_MENU`, `SEAT_MEMORY` |
+| `TEMPORARY_DISABLE_MEDIA_CONTROL` | `duration` | временная пауза медиауправления рулём, с / temporary steering media-control pause, sec |
 
 Без `area` мост использует `Integer.MIN_VALUE` (глобальная зона).
 
