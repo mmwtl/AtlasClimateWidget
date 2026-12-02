@@ -26,7 +26,6 @@ final class LauncherThemeSync {
     private static final String COL_WIDGET_OPACITY = "widget_opacity";
     private static final String COL_WIDGET_OPACITY_DAY = "widget_opacity_day";
     private static final String COL_WIDGET_OPACITY_NIGHT = "widget_opacity_night";
-    private static final String COL_IS_NIGHT = "is_night";
     private static final String COL_EFFECTIVE_OPACITY = "effective_opacity";
     private static final String COL_COLOR_SURFACE = "color_surface";
     private static final String COL_COLOR_SURFACE_RAISED = "color_surface_raised";
@@ -89,34 +88,12 @@ final class LauncherThemeSync {
         }
     }
 
+    /** Treats the broadcast only as a signal to re-read the trusted ThemeProvider. */
     static boolean onBroadcast(Context context, Intent intent) {
         if (intent == null || !ACTION_THEME_CHANGED.equals(intent.getAction())) {
             return false;
         }
-        Prefs prefs = new Prefs(context);
-        String themeId = intent.getStringExtra(COL_THEME_ID);
-        String dayThemeId = intent.hasExtra(COL_THEME_ID_DAY)
-                ? intent.getStringExtra(COL_THEME_ID_DAY) : themeId;
-        String nightThemeId = intent.hasExtra(COL_THEME_ID_NIGHT)
-                ? intent.getStringExtra(COL_THEME_ID_NIGHT) : themeId;
-        int mode = intent.getIntExtra(COL_THEME_MODE, WidgetTheme.AUTO);
-        int opacity = intent.getIntExtra(COL_WIDGET_OPACITY, -1);
-        int dayOpacity = intent.hasExtra(COL_WIDGET_OPACITY_DAY)
-                ? intent.getIntExtra(COL_WIDGET_OPACITY_DAY, -1) : opacity;
-        int nightOpacity = intent.hasExtra(COL_WIDGET_OPACITY_NIGHT)
-                ? intent.getIntExtra(COL_WIDGET_OPACITY_NIGHT, -1) : opacity;
-        boolean changed = prefs.saveLauncherSync(themeId, dayThemeId, nightThemeId,
-                mode, opacity, dayOpacity, nightOpacity);
-        if (intent.getIntExtra(COL_VERSION, 0) >= 3) {
-            boolean night = intent.getBooleanExtra(COL_IS_NIGHT, false);
-            AtlasTheme.Palette palette = readPalette(intent, night);
-            if (palette != null) {
-                changed |= prefs.saveLauncherPalette(night, palette);
-            }
-            // Refresh the opposite mode's palette asynchronously via the provider if available.
-            changed |= pullPalette(context, prefs, night ? CONTENT_URI_DAY : CONTENT_URI_NIGHT, !night);
-        }
-        return changed;
+        return pull(context);
     }
 
     private static AtlasTheme.Palette readPalette(Cursor cursor, boolean night) {
@@ -145,25 +122,6 @@ final class LauncherThemeSync {
         int softContent = softContentCol >= 0 ? cursor.getInt(softContentCol) : text;
         int onAccent = onAccentCol >= 0 ? cursor.getInt(onAccentCol) : 0xFFFFFFFF;
         int effOpacity = effOpacityCol >= 0 ? Math.max(0, Math.min(100, cursor.getInt(effOpacityCol))) : 100;
-        return toPalette(night, surface, raised, tileOff, strokeRaw, text, muted, accent,
-                softTile, softContent, onAccent, effOpacity);
-    }
-
-    private static AtlasTheme.Palette readPalette(Intent intent, boolean night) {
-        if (!intent.hasExtra(COL_COLOR_SURFACE) || !intent.hasExtra(COL_COLOR_TEXT_PRIMARY)) {
-            return null;
-        }
-        int surface = intent.getIntExtra(COL_COLOR_SURFACE, 0);
-        int raised = intent.getIntExtra(COL_COLOR_SURFACE_RAISED, surface);
-        int tileOff = intent.getIntExtra(COL_COLOR_TILE_OFF, raised);
-        int strokeRaw = intent.getIntExtra(COL_COLOR_STROKE, 0);
-        int text = intent.getIntExtra(COL_COLOR_TEXT_PRIMARY, 0xFFFFFFFF);
-        int muted = intent.getIntExtra(COL_COLOR_TEXT_SECONDARY, text);
-        int accent = intent.getIntExtra(COL_COLOR_ACCENT, 0xFF7893A0);
-        int softTile = intent.getIntExtra(COL_COLOR_SOFT_TILE, raised);
-        int softContent = intent.getIntExtra(COL_COLOR_SOFT_CONTENT, text);
-        int onAccent = intent.getIntExtra(COL_COLOR_ON_ACCENT, 0xFFFFFFFF);
-        int effOpacity = Math.max(0, Math.min(100, intent.getIntExtra(COL_EFFECTIVE_OPACITY, 100)));
         return toPalette(night, surface, raised, tileOff, strokeRaw, text, muted, accent,
                 softTile, softContent, onAccent, effOpacity);
     }
