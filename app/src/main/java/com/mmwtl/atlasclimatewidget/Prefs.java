@@ -313,9 +313,9 @@ final class Prefs {
         }
     }
 
-    /** Experimental: read the car through the ECarX API instead of GInputBridge. */
+    /** Read the car through ECarX by default; an explicit false keeps GInputBridge mode. */
     boolean directCar() {
-        return preferences.getBoolean(KEY_DIRECT_CAR, false);
+        return preferences.getBoolean(KEY_DIRECT_CAR, true);
     }
 
     void setDirectCar(boolean value) {

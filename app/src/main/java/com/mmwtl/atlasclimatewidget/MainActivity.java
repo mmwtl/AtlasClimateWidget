@@ -1157,12 +1157,12 @@ public final class MainActivity extends ScaledActivity {
         });
         card.addView(refresh);
 
-        Switch direct = switchRow(R.string.direct_car, prefs.directCar());
-        direct.setOnCheckedChangeListener((view, checked) -> {
-            prefs.setDirectCar(checked);
+        Switch bridge = switchRow(R.string.direct_car, !prefs.directCar());
+        bridge.setOnCheckedChangeListener((view, checked) -> {
+            prefs.setDirectCar(!checked);
             ClimateService.start(this, ClimateService.ACTION_REFRESH);
         });
-        card.addView(direct);
+        card.addView(bridge);
         card.addView(hint(R.string.direct_car_hint));
 
         return card;

@@ -146,6 +146,9 @@ public final class SettingsBackupTest {
                 SettingsBackup.parse(json.toString()).themeMode);
         json.getJSONObject("settings").put("themeMode", 7);
         assertEquals(WidgetTheme.AUTO, SettingsBackup.parse(json.toString()).themeMode);
+        assertTrue(SettingsBackup.parse(json.toString()).directCar);
+        json.getJSONObject("settings").put("directCar", false);
+        assertFalse(SettingsBackup.parse(json.toString()).directCar);
     }
 
     @Test public void dropsABrokenFuelFormula() {
@@ -173,7 +176,7 @@ public final class SettingsBackupTest {
         assertEquals(CarModel.ATLAS.name(), parsed.carModel);
         assertEquals(5, parsed.tempStepTenths);
         assertEquals(0, parsed.uiScaleTenths);
-        assertFalse(parsed.directCar);
+        assertTrue(parsed.directCar);
         assertFalse(parsed.fuelCustomFormula);
         assertEquals(Fuel.MULTIPLIER, parsed.fuelMultiplier, 0f);
         assertTrue(parsed.widgets.isEmpty());

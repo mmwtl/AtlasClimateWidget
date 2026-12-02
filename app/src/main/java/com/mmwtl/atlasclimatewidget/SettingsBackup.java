@@ -31,7 +31,8 @@ final class SettingsBackup {
     String colorThemeDay = AtlasTheme.ATLAS.id;
     String colorThemeNight = AtlasTheme.ATLAS.id;
     boolean syncOpacity = true;
-    boolean directCar;
+    /** Direct ECarX is the default; an explicitly stored false selects GInputBridge. */
+    boolean directCar = true;
     String fanPresets = "AUTO";
     /** Settings screen scale; 0 when the backup does not carry one. */
     int uiScaleTenths;
@@ -175,7 +176,7 @@ final class SettingsBackup {
             backup.colorThemeDay = AtlasTheme.fromId(settings.optString("colorThemeDay", backup.colorTheme)).id;
             backup.colorThemeNight = AtlasTheme.fromId(settings.optString("colorThemeNight", backup.colorTheme)).id;
             backup.syncOpacity = settings.optBoolean("syncOpacity", true);
-            backup.directCar = settings.optBoolean("directCar", false);
+            backup.directCar = settings.optBoolean("directCar", true);
             backup.fanPresets = settings.optString("fanPresets", backup.fanPresets);
             backup.uiScaleTenths = settings.optInt("uiScaleTenths", 0);
             JSONObject fuel = settings.optJSONObject("fuel");
