@@ -15,6 +15,7 @@ import java.util.Map;
 public final class Car implements ICar, ICarFunction, ISensor {
     public static Car instance;
     public static RuntimeException createError;
+    public static int creations;
 
     /** Values by {@code id@zone}; the zoneless calls use zone {@code "g"}. */
     public final Map<String, Number> values = new HashMap<>();
@@ -47,6 +48,7 @@ public final class Car implements ICar, ICarFunction, ISensor {
     }
 
     public static ICar create(Context context) {
+        creations++;
         if (createError != null) {
             throw createError;
         }
@@ -102,24 +104,36 @@ public final class Car implements ICar, ICarFunction, ISensor {
 
     @Override
     public boolean setCustomizeFunctionValue(int function, float value) {
+        if (down) {
+            throw new IllegalStateException("car service is down");
+        }
         sets.add(function + "@g=" + value);
-        return true;
+        return function != rejectedFunction;
     }
 
     @Override
     public boolean setCustomizeFunctionValue(int function, int zone, float value) {
+        if (down) {
+            throw new IllegalStateException("car service is down");
+        }
         sets.add(function + "@" + zone + "=" + value);
-        return true;
+        return function != rejectedFunction;
     }
 
     @Override
     public boolean setFunctionValue(int function, int value) {
+        if (down) {
+            throw new IllegalStateException("car service is down");
+        }
         sets.add(function + "@g=" + value);
-        return true;
+        return function != rejectedFunction;
     }
 
     @Override
     public boolean setFunctionValue(int function, int zone, int value) {
+        if (down) {
+            throw new IllegalStateException("car service is down");
+        }
         sets.add(function + "@" + zone + "=" + value);
         return function != rejectedFunction;
     }

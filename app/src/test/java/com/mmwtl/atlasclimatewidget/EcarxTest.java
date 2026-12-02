@@ -47,6 +47,7 @@ public final class EcarxTest {
     @Before
     public void setUp() {
         Car.createError = null;
+        Car.creations = 0;
         CarImpl.createError = null;
         CarImpl.creations = 0;
         car = new Car();
@@ -57,6 +58,7 @@ public final class EcarxTest {
     public void tearDown() {
         Car.instance = null;
         Car.createError = null;
+        Car.creations = 0;
         CarImpl.createError = null;
         CarImpl.creations = 0;
     }
@@ -514,5 +516,55 @@ public final class EcarxTest {
         link.close();
         assertTrue(car.listeners.isEmpty());
         assertFalse(car.watchers.containsKey(Hvac.SENSOR_TEMPERATURE_INDOOR));
+    }
+
+    @Test
+    public void serviceLossRecreatesCarOnNextRead() {
+        car.values.put(Hvac.STEERING_WHEEL_HEAT + "@g", 1);
+        Ecarx link = connect();
+        link.requestProperty(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, false);
+        assertEquals(1, Car.creations);
+
+        car.down = true;
+        link.requestProperty(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, false);
+
+        Car restarted = new Car();
+        restarted.values.put(Hvac.STEERING_WHEEL_HEAT + "@g", 0);
+        Car.instance = restarted;
+        link.requestProperty(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, false);
+        assertEquals(2, Car.creations);
+        assertEquals(List.of(
+                Hvac.STEERING_WHEEL_HEAT + "@" + Gib.AREA_GLOBAL + "=1.0",
+                Hvac.STEERING_WHEEL_HEAT + "@" + Gib.AREA_GLOBAL + "=0.0"), answers);
+    }
+
+    @Test
+    public void failedWriteReconnectsAndRetriesOnce() {
+        Ecarx link = connect();
+        assertEquals(1, Car.creations);
+
+        car.down = true;
+        Car restarted = new Car();
+        Car.instance = restarted;
+        link.setInt(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, 0);
+        assertEquals(2, Car.creations);
+        assertTrue(car.sets.isEmpty());
+        assertEquals(List.of(Hvac.STEERING_WHEEL_HEAT + "@g=0"), restarted.sets);
+
+        restarted.down = true;
+        Car restartedAgain = new Car();
+        Car.instance = restartedAgain;
+        link.setFloat(TEMP, Hvac.ZONE_DRIVER, 22f);
+        assertEquals(3, Car.creations);
+        assertEquals(List.of(TEMP + "@1=22.0"), restartedAgain.sets);
+    }
+
+    @Test
+    public void rejectedWriteDoesNotDropConnection() {
+        car.rejectedFunction = Hvac.STEERING_WHEEL_HEAT;
+        Ecarx link = connect();
+        link.setInt(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, 0);
+        assertEquals(1, Car.creations);
+        assertEquals(List.of(Hvac.STEERING_WHEEL_HEAT + "@g=0"), car.sets);
     }
 }

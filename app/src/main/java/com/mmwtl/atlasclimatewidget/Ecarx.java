@@ -245,34 +245,69 @@ final class Ecarx implements CarLink {
 
     @Override
     public void setInt(int id, int area, int value) {
-        if (ensure()) {
-            if (id == Hvac.DOOR && area == Hvac.ZONE_TRUNK
-                    && readId(id, area, true) == Hvac.TAILGATE_STATE) {
-                // A tap means the tailgate's next move, which its current state decides.
-                Object state = call(getZonedInt, functions, Hvac.TAILGATE_STATE, area);
-                Integer command = state instanceof Number
-                        ? tailgateCommand(((Number) state).intValue()) : null;
-                if (command == null) {
-                    return;
-                }
-                value = command;
-            }
-            if (area == Gib.AREA_GLOBAL) {
-                call(setInt, functions, propertyId(id, true), value);
-            } else {
-                call(setZonedInt, functions, id, propertyArea(id, area), value);
-            }
+        if (!ensure()) {
+            return;
         }
+        if (id == Hvac.DOOR && area == Hvac.ZONE_TRUNK
+                && readId(id, area, true) == Hvac.TAILGATE_STATE) {
+            // A tap means the tailgate's next move, which its current state decides.
+            Object state = call(getZonedInt, functions, Hvac.TAILGATE_STATE, area);
+            Integer command = state instanceof Number
+                    ? tailgateCommand(((Number) state).intValue()) : null;
+            if (command == null) {
+                return;
+            }
+            value = command;
+        }
+        write(false, id, area, value);
     }
 
     @Override
     public void setFloat(int id, int area, float value) {
         if (ensure()) {
-            if (area == Gib.AREA_GLOBAL) {
-                call(setFloat, functions, id, value);
-            } else {
-                call(setZonedFloat, functions, id, propertyArea(id, area), value);
+            write(true, id, area, value);
+        }
+    }
+
+    /**
+     * Writes a property, reconnecting once if the car service proxy died (for example across an
+     * auto-start to ignition transition). A {@code false} return is a normal car refusal and keeps
+     * the connection.
+     */
+    private void write(boolean isFloat, int id, int area, Number value) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            if (attempt > 0 && !ensure()) {
+                return;
             }
+            boolean global = area == Gib.AREA_GLOBAL;
+            int actualId = global && !isFloat ? propertyId(id, true) : id;
+            int actualArea = global ? area : propertyArea(id, area);
+            Method method = isFloat
+                    ? (global ? setFloat : setZonedFloat)
+                    : (global ? setInt : setZonedInt);
+            Object result;
+            try {
+                result = global
+                        ? read(method, functions, actualId, value)
+                        : read(method, functions, actualId, actualArea, value);
+            } catch (UnsupportedOperationException unsupported) {
+                AppLog.warn("ECarX " + method.getName() + " unsupported for id=" + actualId,
+                        unsupported);
+                return;
+            } catch (ReflectiveOperationException | RuntimeException error) {
+                lost(error);
+                if (attempt == 1) {
+                    Throwable cause = error instanceof InvocationTargetException
+                            ? error.getCause() : error;
+                    AppLog.warn("ECarX " + method.getName() + " failed", cause);
+                }
+                continue;
+            }
+            if (Boolean.FALSE.equals(result)) {
+                AppLog.warn("ECarX " + method.getName() + " rejected id=" + actualId
+                        + " area=" + actualArea + " value=" + value, null);
+            }
+            return;
         }
     }
 
@@ -290,6 +325,9 @@ final class Ecarx implements CarLink {
         watchedSensors.clear();
         forgetVariants();
         tailgateMove = 0;
+        car = null;
+        functions = null;
+        sensors = null;
     }
 
     private void forgetVariants() {
@@ -527,12 +565,15 @@ final class Ecarx implements CarLink {
         answered = true;
     }
 
-    /** A read failed: the car service is gone or not up yet, and its watchers with it. */
+    /** A call failed: the car service is gone or not up yet, and its proxies and watchers with it. */
     private void lost(Throwable error) {
         if (answered) {
             AppLog.warn("ECarX stopped answering", error);
         }
         answered = false;
+        car = null;
+        functions = null;
+        sensors = null;
         registered.clear();
         registeredSensors.clear();
         forgetVariants();
