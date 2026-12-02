@@ -1869,7 +1869,8 @@ public final class MainActivity extends ScaledActivity {
             }
         }));
         colorsHost.addView(cardColorButton(WidgetTheme.from(
-                LauncherThemeSync.resolveTheme(this, prefs, editNight), editNight)));
+                LauncherThemeSync.resolveTheme(this, prefs, editNight), editNight,
+                LauncherThemeSync.resolvePalette(this, prefs, editNight))));
     }
 
     private RadioGroup paletteGroup(Palette checked, Consumer<Palette> listener) {

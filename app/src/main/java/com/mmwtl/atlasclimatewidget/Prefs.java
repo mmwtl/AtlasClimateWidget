@@ -27,6 +27,8 @@ final class Prefs {
     private static final String KEY_LAUNCHER_SYNC_OPACITY = "launcher_sync_opacity";
     private static final String KEY_LAUNCHER_SYNC_OPACITY_DAY = "launcher_sync_opacity_day";
     private static final String KEY_LAUNCHER_SYNC_OPACITY_NIGHT = "launcher_sync_opacity_night";
+    private static final String KEY_LAUNCHER_SYNC_PALETTE_DAY = "launcher_sync_palette_day";
+    private static final String KEY_LAUNCHER_SYNC_PALETTE_NIGHT = "launcher_sync_palette_night";
     static final String KEY_DIRECT_CAR = "direct_car";
     static final String KEY_UI_SCALE_TENTHS = "ui_scale_tenths";
     static final String KEY_TEMPLATE = "widget_template";
@@ -257,6 +259,58 @@ final class Prefs {
                     .apply();
         }
         return changed;
+    }
+
+    AtlasTheme.Palette syncedPalette(boolean night) {
+        String raw = preferences.getString(
+                night ? KEY_LAUNCHER_SYNC_PALETTE_NIGHT : KEY_LAUNCHER_SYNC_PALETTE_DAY, null);
+        return decodePalette(raw);
+    }
+
+    boolean saveLauncherPalette(boolean night, AtlasTheme.Palette palette) {
+        String key = night ? KEY_LAUNCHER_SYNC_PALETTE_NIGHT : KEY_LAUNCHER_SYNC_PALETTE_DAY;
+        String encoded = encodePalette(palette);
+        String previous = preferences.getString(key, null);
+        if (encoded == null ? previous == null : encoded.equals(previous)) {
+            return false;
+        }
+        SharedPreferences.Editor editor = preferences.edit();
+        if (encoded == null) {
+            editor.remove(key);
+        } else {
+            editor.putString(key, encoded);
+        }
+        editor.apply();
+        return true;
+    }
+
+    private static String encodePalette(AtlasTheme.Palette p) {
+        if (p == null) {
+            return null;
+        }
+        return p.card + "," + p.raised + "," + p.track + "," + p.stroke + "," + p.strokeAlpha
+                + "," + p.text + "," + p.textSecondary + "," + p.onText + "," + p.accent
+                + "," + p.softTile + "," + p.softContent + "," + p.onAccent + "," + p.defaultOpacity;
+    }
+
+    private static AtlasTheme.Palette decodePalette(String raw) {
+        if (raw == null || raw.isEmpty()) {
+            return null;
+        }
+        String[] parts = raw.split(",");
+        if (parts.length != 13) {
+            return null;
+        }
+        try {
+            return new AtlasTheme.Palette(
+                    Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
+                    Integer.parseInt(parts[3]), Integer.parseInt(parts[4]), Integer.parseInt(parts[5]),
+                    Integer.parseInt(parts[6]), Integer.parseInt(parts[7]), Integer.parseInt(parts[8]),
+                    Integer.parseInt(parts[9]), Integer.parseInt(parts[10]), Integer.parseInt(parts[11]),
+                    Integer.parseInt(parts[12]));
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     /** Experimental: read the car through the ECarX API instead of GInputBridge. */

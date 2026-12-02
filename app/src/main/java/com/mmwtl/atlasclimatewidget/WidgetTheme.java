@@ -60,6 +60,11 @@ final class WidgetTheme {
         return new WidgetTheme(resolved, night, resolved.palette(night));
     }
 
+    static WidgetTheme from(AtlasTheme theme, boolean night, AtlasTheme.Palette palette) {
+        AtlasTheme resolved = theme == null ? AtlasTheme.ATLAS : theme;
+        return new WidgetTheme(resolved, night, palette != null ? palette : resolved.palette(night));
+    }
+
     /** Theme modes of the settings: the head unit's, or always day or night. */
     static final int AUTO = 0;
     static final int FIXED_DAY = 1;
@@ -90,7 +95,8 @@ final class WidgetTheme {
         Prefs prefs = new Prefs(context);
         boolean night = isNight(context.getResources().getConfiguration());
         AtlasTheme active = LauncherThemeSync.resolveTheme(context, prefs, night);
-        return from(active, night);
+        AtlasTheme.Palette palette = LauncherThemeSync.resolvePalette(context, prefs, night);
+        return from(active, night, palette);
     }
 
     static WidgetTheme of(Configuration configuration) {

@@ -42,4 +42,41 @@ public final class LauncherThemeSyncTest {
         assertEquals(AtlasTheme.AMBER, LauncherThemeSync.resolveTheme(context, prefs, false));
         assertEquals(AtlasTheme.COBALT, LauncherThemeSync.resolveTheme(context, prefs, true));
     }
+
+    @Test public void v3BroadcastAppliesCustomPaletteTokensEvenForUnknownThemeId() {
+        Context context = RuntimeEnvironment.getApplication();
+        Prefs prefs = new Prefs(context);
+        prefs.setThemeSyncLauncher(true);
+        prefs.setSyncOpacity(true);
+        Intent intent = new Intent(LauncherThemeSync.ACTION_THEME_CHANGED)
+                .putExtra("version", 3)
+                .putExtra("theme_id", "future_custom")
+                .putExtra("theme_id_day", "future_custom")
+                .putExtra("theme_id_night", "future_custom")
+                .putExtra("theme_mode", WidgetTheme.AUTO)
+                .putExtra("widget_opacity", -1)
+                .putExtra("widget_opacity_day", -1)
+                .putExtra("widget_opacity_night", -1)
+                .putExtra("is_night", true)
+                .putExtra("effective_opacity", 77)
+                .putExtra("color_surface", 0xFF102030)
+                .putExtra("color_surface_raised", 0xFF203040)
+                .putExtra("color_tile_off", 0xFF182838)
+                .putExtra("color_stroke", 0x80AABBCC)
+                .putExtra("color_text_primary", 0xFFF0F4F8)
+                .putExtra("color_text_secondary", 0xFFA0B0C0)
+                .putExtra("color_accent", 0xFF3399FF)
+                .putExtra("color_soft_tile", 0xFF1A334D)
+                .putExtra("color_soft_content", 0xFF99CCFF)
+                .putExtra("color_on_accent", 0xFFFFFFFF);
+        assertTrue(LauncherThemeSync.onBroadcast(context, intent));
+
+        AtlasTheme.Palette resolved = LauncherThemeSync.resolvePalette(context, prefs, true);
+        assertEquals(0xFF102030, resolved.card);
+        assertEquals(0xFF203040, resolved.raised);
+        assertEquals(0xFFAABBCC, resolved.stroke);
+        assertEquals(0x80, resolved.strokeAlpha);
+        assertEquals(0xFF3399FF, resolved.accent);
+        assertEquals(77, LauncherThemeSync.resolveOpacity(context, prefs, new WidgetConfig(), true));
+    }
 }
