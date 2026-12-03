@@ -8,9 +8,17 @@ import android.os.SystemClock;
 
 /** Launcher entry point; the drawing and bridge work live in {@link ClimateService}. */
 public final class ClimateWidgetProvider extends AppWidgetProvider {
+    static final String OPTION_RESTORED_FROM_ID = "atlas_restored_from_id";
+
     @Override
     public void onUpdate(Context context, AppWidgetManager manager, int[] widgetIds) {
         AppLog.startup("APPWIDGET_UPDATE");
+        if (widgetIds != null) {
+            Prefs prefs = new Prefs(context);
+            for (int widgetId : widgetIds) {
+                restoreReboundWidget(prefs, manager.getAppWidgetOptions(widgetId), widgetId);
+            }
+        }
         draw(context, manager, widgetIds);
         ClimateService.start(context, ClimateService.ACTION_REFRESH);
     }
@@ -27,7 +35,9 @@ public final class ClimateWidgetProvider extends AppWidgetProvider {
     @Override
     public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager,
             int widgetId, Bundle options) {
-        ClimateService.update(context, manager, new Prefs(context),
+        Prefs prefs = new Prefs(context);
+        restoreReboundWidget(prefs, options, widgetId);
+        ClimateService.update(context, manager, prefs,
                 ClimateService.STORE.snapshot(SystemClock.elapsedRealtime()), widgetId);
     }
 
@@ -35,7 +45,7 @@ public final class ClimateWidgetProvider extends AppWidgetProvider {
     public void onDeleted(Context context, int[] widgetIds) {
         Prefs prefs = new Prefs(context);
         for (int widgetId : widgetIds) {
-            prefs.removeWidget(widgetId);
+            prefs.archiveWidget(widgetId);
             ClimateService.forget(widgetId);
         }
     }
@@ -44,8 +54,17 @@ public final class ClimateWidgetProvider extends AppWidgetProvider {
     public void onRestored(Context context, int[] oldWidgetIds, int[] newWidgetIds) {
         Prefs prefs = new Prefs(context);
         for (int index = 0; index < oldWidgetIds.length && index < newWidgetIds.length; index++) {
-            prefs.setWidget(newWidgetIds[index], prefs.widget(oldWidgetIds[index]));
-            prefs.removeWidget(oldWidgetIds[index]);
+            prefs.restoreWidget(oldWidgetIds[index], newWidgetIds[index]);
+        }
+    }
+
+    private static void restoreReboundWidget(Prefs prefs, Bundle options, int widgetId) {
+        if (options == null || widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            return;
+        }
+        int oldId = options.getInt(OPTION_RESTORED_FROM_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+        if (oldId != AppWidgetManager.INVALID_APPWIDGET_ID && oldId != widgetId) {
+            prefs.restoreWidget(oldId, widgetId);
         }
     }
 }

@@ -3,7 +3,11 @@ package com.mmwtl.atlasclimatewidget;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** Global preferences and the per-widget layouts. */
 final class Prefs {
@@ -593,8 +597,74 @@ final class Prefs {
         preferences.edit().putString(KEY_WIDGET_PREFIX + widgetId, config.toJson()).apply();
     }
 
+    private static final String KEY_ARCHIVED_WIDGET_PREFIX = "widget_archived_";
+    private static final String KEY_ARCHIVED_TS_PREFIX = "widget_archived_ts_";
+    private static final int MAX_ARCHIVED_WIDGETS = 10;
+
     void removeWidget(int widgetId) {
         preferences.edit().remove(KEY_WIDGET_PREFIX + widgetId).apply();
+    }
+
+    /**
+     * Archives the widget layout instead of erasing it immediately so an automatic rebind
+     * after pm disable-user / pm enable can restore the widget's settings.
+     */
+    void archiveWidget(int widgetId) {
+        String raw = preferences.getString(KEY_WIDGET_PREFIX + widgetId, null);
+        SharedPreferences.Editor editor = preferences.edit().remove(KEY_WIDGET_PREFIX + widgetId);
+        if (raw != null) {
+            editor.putString(KEY_ARCHIVED_WIDGET_PREFIX + widgetId, raw);
+            editor.putLong(KEY_ARCHIVED_TS_PREFIX + widgetId, System.currentTimeMillis());
+            pruneArchive(editor, widgetId);
+        }
+        editor.apply();
+    }
+
+    /** Moves an active or archived widget layout to a newly rebound widgetId. */
+    void restoreWidget(int oldId, int newId) {
+        if (oldId <= 0 || newId <= 0 || oldId == newId || hasWidget(newId)) {
+            return;
+        }
+        String raw = preferences.getString(KEY_WIDGET_PREFIX + oldId, null);
+        if (raw == null) {
+            raw = preferences.getString(KEY_ARCHIVED_WIDGET_PREFIX + oldId, null);
+        }
+        if (raw == null) {
+            return;
+        }
+        preferences.edit()
+                .putString(KEY_WIDGET_PREFIX + newId, raw)
+                .remove(KEY_WIDGET_PREFIX + oldId)
+                .remove(KEY_ARCHIVED_WIDGET_PREFIX + oldId)
+                .remove(KEY_ARCHIVED_TS_PREFIX + oldId)
+                .apply();
+    }
+
+    private void pruneArchive(SharedPreferences.Editor editor, int keepId) {
+        Map<Integer, Long> timestamps = new LinkedHashMap<>();
+        for (Map.Entry<String, ?> entry : preferences.getAll().entrySet()) {
+            String key = entry.getKey();
+            if (key.startsWith(KEY_ARCHIVED_TS_PREFIX) && entry.getValue() instanceof Long ts) {
+                try {
+                    int id = Integer.parseInt(key.substring(KEY_ARCHIVED_TS_PREFIX.length()));
+                    if (id != keepId) {
+                        timestamps.put(id, ts);
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        if (timestamps.size() < MAX_ARCHIVED_WIDGETS) {
+            return;
+        }
+        List<Map.Entry<Integer, Long>> entries = new ArrayList<>(timestamps.entrySet());
+        entries.sort(Map.Entry.comparingByValue());
+        int toDrop = entries.size() - (MAX_ARCHIVED_WIDGETS - 1);
+        for (int i = 0; i < toDrop; i++) {
+            int dropId = entries.get(i).getKey();
+            editor.remove(KEY_ARCHIVED_WIDGET_PREFIX + dropId);
+            editor.remove(KEY_ARCHIVED_TS_PREFIX + dropId);
+        }
     }
 
     /** Width of the climate window in percent of the screen width. */

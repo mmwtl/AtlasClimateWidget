@@ -57,6 +57,7 @@ public final class WindowAccessibilityService extends AccessibilityService {
         prefs.raw().registerOnSharedPreferenceChangeListener(displayModeListener);
         applyEventSubscription();
         AccessibilityWindowState.markConnected(this);
+        BootReceiver.clearRecoveryNotification(this);
         requestWindowRefresh();
         startOverlayIfNeeded();
         AppLog.info("Window accessibility service connected");
