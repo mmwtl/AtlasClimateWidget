@@ -736,6 +736,11 @@ public final class ClimateService extends Service {
                 }
                 return ClimateCommands.switchOff(function, state, model);
             }
+            case "preset": {
+                WidgetConfig config = new WidgetConfig();
+                config.readPreset(parts.get(1));
+                return ClimateCommands.togglePreset(config, state, model);
+            }
             case "off": {
                 List<ClimateFunction> targets = new ArrayList<>();
                 for (String name : parts.get(1).split(",")) {

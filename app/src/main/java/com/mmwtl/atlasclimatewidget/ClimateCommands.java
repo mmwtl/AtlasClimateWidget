@@ -130,7 +130,7 @@ final class ClimateCommands {
             return TileState.UNKNOWN;
         }
         if (function.kind == ClimateFunction.Kind.ACTION
-                || function.kind == ClimateFunction.Kind.OFF) {
+                || function.kind == ClimateFunction.Kind.GROUP) {
             return TileState.ACTION;
         }
         if (function == ClimateFunction.SUNROOF) {
@@ -623,6 +623,33 @@ final class ClimateCommands {
             }
         }
         return count == 0 ? null : function.normalizeLevels(Arrays.copyOf(parsed, count));
+    }
+
+    static TileState presetState(WidgetConfig config, ClimateState state, CarModel model) {
+        if (config.preset.isEmpty()) return TileState.UNKNOWN;
+        boolean matched = true;
+        for (ClimateFunction target : config.preset.keySet()) {
+            TileState tile = tileState(target, state, model);
+            if (!tile.known) return TileState.UNKNOWN;
+            matched &= tile.level == config.preset.get(target);
+        }
+        return new TileState(true, matched, 0);
+    }
+
+    static List<Command> togglePreset(WidgetConfig config, ClimateState state, CarModel model) {
+        if (presetState(config, state, model).active) {
+            return switchOff(new ArrayList<>(config.preset.keySet()), state, model);
+        }
+        List<Command> commands = new ArrayList<>();
+        // Enum order puts POWER first when applying the preset.
+        for (ClimateFunction target : config.preset.keySet()) {
+            int level = config.preset.get(target);
+            if (tileState(target, state, model).level == level) continue;
+            int value = target.hasLevels() ? target.levels[level] : target.onValue;
+            Command command = Command.setInt(target.propertyId(model), target.area, value);
+            commands.add(commands.isEmpty() ? command : command.after(OFF_SPACING_MS));
+        }
+        return commands;
     }
 
     /**

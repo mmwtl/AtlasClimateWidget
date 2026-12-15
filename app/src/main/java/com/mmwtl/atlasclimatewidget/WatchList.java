@@ -103,8 +103,9 @@ final class WatchList {
                         property(function.propertyId(model), area, function.isFloat());
                     }
                 }
-                if (function == ClimateFunction.ALL_OFF) {
-                    for (ClimateFunction target : config.offTargets) {
+                if (function.kind == ClimateFunction.Kind.GROUP) {
+                    for (ClimateFunction target : function == ClimateFunction.ALL_OFF
+                            ? config.offTargets : config.preset.keySet()) {
                         property(target.propertyId(model), target.area, false);
                     }
                 }

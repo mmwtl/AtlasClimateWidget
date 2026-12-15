@@ -284,6 +284,20 @@ public final class WidgetConfigTest {
                         + "\"scalePercent\":250}").cardRadiusDp);
     }
 
+    @Test public void presetRoundTripKeepsOnlyCompatibleClimateTargets() {
+        WidgetConfig config = new WidgetConfig();
+        config.readPreset("DRIVER_HEAT=1,DRIVER_VENT=3,POWER=2,AUTO_HOLD=1,"
+                + "ALL_OFF=1,PRESET=1,UNKNOWN=1,AC=x,WHEEL_HEAT=2,PASSENGER_HEAT=4");
+        assertEquals(2, config.preset.size());
+        assertEquals(3, (int) config.preset.get(ClimateFunction.DRIVER_VENT));
+        assertEquals(2, (int) config.preset.get(ClimateFunction.WHEEL_HEAT));
+        config.setPresetLevel(ClimateFunction.PASSENGER_VENT, 2);
+        config.setPresetLevel(ClimateFunction.PASSENGER_HEAT, 3);
+        assertFalse(config.preset.containsKey(ClimateFunction.PASSENGER_VENT));
+        assertEquals(config.preset, WidgetConfig.fromJson(config.toJson()).preset);
+        assertTrue(WidgetConfig.fromJson("{}").preset.isEmpty());
+    }
+
     @Test public void offTargetsRoundTripAndKeepOne() {
         WidgetConfig config = new WidgetConfig();
         assertEquals(WidgetConfig.DEFAULT_OFF_TARGETS, config.offTargets);

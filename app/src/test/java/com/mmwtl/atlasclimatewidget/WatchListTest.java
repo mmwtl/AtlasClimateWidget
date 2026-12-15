@@ -100,6 +100,16 @@ public final class WatchListTest {
         return watch.properties.contains(new WatchList.Key(Hvac.BLOWING_MODE, area, false));
     }
 
+    @Test public void presetWatchesTargetsWithoutIndividualTiles() {
+        WidgetConfig config = new WidgetConfig();
+        config.functions.clear();
+        config.setFunctionEnabled(ClimateFunction.PRESET, true);
+        config.setPresetLevel(ClimateFunction.REAR_RIGHT_HEAT, 2);
+        WatchList watch = WatchList.of(Collections.singletonList(config), CarModel.ATLAS);
+        assertTrue(watch.properties.contains(
+                new WatchList.Key(Hvac.SEAT_HEATING, Hvac.ZONE_REAR_RIGHT, false)));
+    }
+
     @Test public void switchOffTileWatchesItsTargets() {
         WidgetConfig config = new WidgetConfig();
         config.functions.clear();

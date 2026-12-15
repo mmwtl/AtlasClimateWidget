@@ -158,6 +158,11 @@
     <string name="functions_hint">Отмеченные функции выводятся плитками в этом порядке. Плитку можно перетащить пальцем прямо на предпросмотре.</string>
     <string name="functions_available">Доступные функции</string>
     <string name="functions_available_summary">Отметьте функцию, чтобы добавить её плиткой в конец списка.</string>
+    <string name="fn_preset">Мой набор</string>
+    <string name="preset_title">Кнопка «Мой набор»</string>
+    <string name="preset_summary">Выберите функции и уровни для включения одной кнопкой.</string>
+    <string name="preset_no_tile">Добавьте плитку «Мой набор» в разделе «Доступные функции».</string>
+    <string name="preset_hint">Нажатие задаёт выбранные уровни. Когда все настройки совпадают, плитка подсвечивается и следующее нажатие выключает весь набор. Для одного сиденья выберите подогрев или вентиляцию.</string>
     <string name="off_targets_title">Кнопка «Выключить всё»</string>
     <string name="off_targets_summary">Что выключает одно касание плитки OFF на этом виджете.</string>
     <string name="off_targets_hint">Плитка горит, пока включено что-то из отмеченного, и выключает только включённое. Хотя бы одна функция остаётся отмеченной.</string>

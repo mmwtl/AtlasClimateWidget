@@ -1377,9 +1377,15 @@ final class WidgetRenderer {
             }
             float left = plan.padding + column * cellWidth;
             rect.set(left, 0f, left + tileWidth, strip.contentHeight);
-            drawTile(canvas, new RectF(rect), function, function == ClimateFunction.ALL_OFF
-                    ? ClimateCommands.offState(config.offTargets, state, model)
-                    : ClimateCommands.tileState(function, state, model));
+            ClimateCommands.TileState tile;
+            if (function == ClimateFunction.ALL_OFF) {
+                tile = ClimateCommands.offState(config.offTargets, state, model);
+            } else if (function == ClimateFunction.PRESET) {
+                tile = ClimateCommands.presetState(config, state, model);
+            } else {
+                tile = ClimateCommands.tileState(function, state, model);
+            }
+            drawTile(canvas, new RectF(rect), function, tile);
         }
     }
 

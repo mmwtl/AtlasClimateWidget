@@ -127,9 +127,11 @@ enum ClimateFunction {
     SEAT_MEMORY(R.string.fn_seat_memory, R.string.fn_seat_memory_short, Tone.NEUTRAL,
             Spec.action("SEAT_MEMORY").models(CarModel.ATLAS, CarModel.CITYRAY)
                     .icon(R.drawable.ic_fn_seat_memory)),
+    PRESET(R.string.fn_preset, R.string.fn_preset, Tone.NEUTRAL,
+            Spec.group().icon(R.drawable.ic_fn_preset)),
     /** Switches off the widget's chosen functions, see {@link WidgetConfig#offTargets}. */
     ALL_OFF(R.string.fn_all_off, R.string.fn_all_off_short, Tone.NEUTRAL,
-            Spec.off().glyph("ALL\nOFF"));
+            Spec.group().glyph("ALL\nOFF"));
 
     enum Kind {
         TOGGLE,
@@ -139,8 +141,8 @@ enum ClimateFunction {
         BLOW,
         SELECT,
         ACTION,
-        /** Switches off several other functions at once. */
-        OFF
+        /** Controls several other functions at once. */
+        GROUP
     }
 
     /** Colour family used by the "by meaning" palette. */
@@ -224,7 +226,7 @@ enum ClimateFunction {
     }
 
     boolean hasProperty() {
-        return kind != Kind.ACTION && kind != Kind.OFF;
+        return kind != Kind.ACTION && kind != Kind.GROUP;
     }
 
     /** Whether the car model has this function, as GInputBridge restricts its car functions. */
@@ -437,9 +439,9 @@ enum ClimateFunction {
             return spec;
         }
 
-        static Spec off() {
+        static Spec group() {
             Spec spec = new Spec();
-            spec.kind = Kind.OFF;
+            spec.kind = Kind.GROUP;
             return spec;
         }
 

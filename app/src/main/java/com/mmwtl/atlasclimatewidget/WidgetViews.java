@@ -241,6 +241,9 @@ final class WidgetViews {
                 List<ClimateFunction[]> rows = config.tileRows();
                 ClimateFunction function = strip.row.index < rows.size()
                         ? rows.get(strip.row.index)[cell] : null;
+                if (function == ClimateFunction.PRESET) {
+                    return config.preset.isEmpty() ? null : "preset/" + config.presetSpec();
+                }
                 if (function == ClimateFunction.ALL_OFF) {
                     return "off/" + offTargets(config);
                 }

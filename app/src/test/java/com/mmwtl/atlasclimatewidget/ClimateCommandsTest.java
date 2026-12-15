@@ -15,6 +15,38 @@ public final class ClimateCommandsTest {
         return new ClimateStore();
     }
 
+    @Test public void presetAppliesOnlyMissingLevelsThenTurnsOffWithPowerLast() {
+        WidgetConfig config = new WidgetConfig();
+        ClimateStore store = store(0);
+        ClimateState state = store.snapshot(0);
+        CarModel model = CarModel.ATLAS;
+        assertTrue(ClimateCommands.togglePreset(config, state, model).isEmpty());
+        config.setPresetLevel(ClimateFunction.DRIVER_HEAT, 3);
+        config.setPresetLevel(ClimateFunction.WHEEL_HEAT, 2);
+        config.setPresetLevel(ClimateFunction.POWER, 1);
+        store.putProperty(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, 2, 0);
+        store.putProperty(Hvac.SEAT_HEATING, Hvac.ZONE_DRIVER, 1, 0);
+        assertFalse(ClimateCommands.presetState(config, state, model).active);
+        List<ClimateCommands.Command> commands = ClimateCommands.togglePreset(config, state, model);
+        assertEquals(2, commands.size());
+        assertEquals(Hvac.POWER, commands.get(0).id);
+        assertEquals(1, (int) commands.get(0).value);
+        assertEquals(0, commands.get(0).delayMs);
+        assertEquals(Hvac.SEAT_HEATING, commands.get(1).id);
+        assertEquals(Hvac.ZONE_DRIVER, commands.get(1).area);
+        assertEquals(Hvac.SEAT_HEAT_LEVELS[3], (int) commands.get(1).value);
+        assertEquals(ClimateCommands.OFF_SPACING_MS, commands.get(1).delayMs);
+        store.putProperty(Hvac.POWER, Gib.AREA_GLOBAL, 1, 0);
+        store.putProperty(Hvac.SEAT_HEATING, Hvac.ZONE_DRIVER, 3, 0);
+        assertTrue(ClimateCommands.presetState(config, state, model).active);
+        commands = ClimateCommands.togglePreset(config, state, model);
+        assertEquals(3, commands.size());
+        assertEquals(Hvac.POWER, commands.get(2).id);
+        for (ClimateCommands.Command command : commands) {
+            assertEquals(0, (int) command.value);
+        }
+    }
+
     @Test public void blowerChoiceNudgesOrSetsTheSpeed() {
         ClimateStore store = store(0);
         store.putProperty(Hvac.FAN_SPEED, Hvac.ZONE_ROW_1_ALL, Hvac.FAN_SPEED_LEVEL_1 + 2, 0);

@@ -308,6 +308,8 @@ final class WidgetConfig {
      * {@link ClimateFunction} order; never empty.
      */
     final List<ClimateFunction> offTargets = new ArrayList<>(DEFAULT_OFF_TARGETS);
+    /** Active level indices, or 1 for a toggle. Independent of each tile's tap cycle. */
+    final Map<ClimateFunction, Integer> preset = new EnumMap<>(ClimateFunction.class);
     /**
      * Active levels {@code 1..levelCount} per multi-level function; an absent entry keeps all
      * levels enabled, and any stored array is sorted, non-empty and strictly smaller than the full
@@ -543,6 +545,41 @@ final class WidgetConfig {
         }
     }
 
+    void setPresetLevel(ClimateFunction function, int level) {
+        if (level == 0) {
+            preset.remove(function);
+        } else if (function.canSwitchOff() && level > 0
+                && level <= Math.max(1, function.levelCount())) {
+            // Heating and ventilation cannot run together on the same seat.
+            if (function == ClimateFunction.DRIVER_HEAT) preset.remove(ClimateFunction.DRIVER_VENT);
+            if (function == ClimateFunction.DRIVER_VENT) preset.remove(ClimateFunction.DRIVER_HEAT);
+            if (function == ClimateFunction.PASSENGER_HEAT) preset.remove(ClimateFunction.PASSENGER_VENT);
+            if (function == ClimateFunction.PASSENGER_VENT) preset.remove(ClimateFunction.PASSENGER_HEAT);
+            preset.put(function, level);
+        }
+    }
+
+    String presetSpec() {
+        java.util.StringJoiner spec = new java.util.StringJoiner(",");
+        preset.forEach((function, level) -> spec.add(function.name() + "=" + level));
+        return spec.toString();
+    }
+
+    void readPreset(String spec) {
+        preset.clear();
+        for (String item : spec.split(",")) {
+            int split = item.indexOf('=');
+            if (split < 1) continue;
+            ClimateFunction function = ClimateFunction.fromName(item.substring(0, split));
+            if (function == null) continue;
+            try {
+                setPresetLevel(function, Integer.parseInt(item.substring(split + 1)));
+            } catch (NumberFormatException ignored) {
+                // Keep the remaining valid entries from an imported layout.
+            }
+        }
+    }
+
     boolean hasCustomLevels(ClimateFunction function) {
         return function != null && tileLevels.containsKey(function);
     }
@@ -667,6 +704,9 @@ final class WidgetConfig {
             JSONArray off = new JSONArray();
             for (ClimateFunction function : offTargets) {
                 off.put(function.name());
+            }
+            if (!preset.isEmpty()) {
+                json.put("preset", presetSpec());
             }
             json.put("offTargets", off);
             if (!tileLevels.isEmpty()) {
@@ -796,6 +836,7 @@ final class WidgetConfig {
                 }
             }
         }
+        config.readPreset(json.optString("preset", ""));
         JSONArray off = json.optJSONArray("offTargets");
         if (off != null) {
             List<ClimateFunction> parsed = new ArrayList<>();

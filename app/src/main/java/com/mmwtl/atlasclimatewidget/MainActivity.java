@@ -136,6 +136,7 @@ public final class MainActivity extends ScaledActivity {
     private LinearLayout functionsHost;
     private LinearLayout availableHost;
     private LinearLayout levelsHost;
+    private LinearLayout presetHost;
     private LinearLayout offHost;
     private LinearLayout appearanceHost;
     private LinearLayout cardsHost;
@@ -422,6 +423,7 @@ public final class MainActivity extends ScaledActivity {
                 R.string.functions_available_summary);
         levelsHost = collapsibleCard(page, R.string.tile_levels_title,
                 R.string.tile_levels_summary);
+        presetHost = collapsibleCard(page, R.string.preset_title, R.string.preset_summary);
         offHost = collapsibleCard(page, R.string.off_targets_title,
                 R.string.off_targets_summary);
     }
@@ -2247,6 +2249,7 @@ public final class MainActivity extends ScaledActivity {
             }
         }
         rebuildTileLevels();
+        rebuildPreset();
         rebuildOffTargets();
     }
 
@@ -2301,6 +2304,51 @@ public final class MainActivity extends ScaledActivity {
             return function.levels[level] + "%";
         }
         return String.valueOf(level);
+    }
+
+    private void rebuildPreset() {
+        presetHost.removeAllViews();
+        if (!config.functions.contains(ClimateFunction.PRESET)) {
+            presetHost.addView(hint(R.string.preset_no_tile));
+        }
+        presetHost.addView(hint(R.string.preset_hint));
+        for (ClimateFunction function : ClimateFunction.values()) {
+            if (!function.canSwitchOff()) {
+                continue;
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            CheckBox box = new CheckBox(this);
+            box.setText(function.titleRes);
+            box.setTextColor(Ui.TEXT);
+            box.setTextSize(15);
+            box.setChecked(config.preset.containsKey(function));
+            box.setOnCheckedChangeListener((view, checked) ->
+                    changePreset(function, checked ? 1 : 0));
+            row.addView(box, new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 2f));
+            if (function.hasLevels()) {
+                LinearLayout levels = new LinearLayout(this);
+                for (int level = 1; level <= function.levelCount(); level++) {
+                    int selected = level;
+                    TextView segment = Ui.segment(this, String.valueOf(level));
+                    segment.setContentDescription(getString(function.titleRes) + ": " + level);
+                    Ui.setSegmentSelected(this, segment, config.preset.getOrDefault(function, 0) == level);
+                    segment.setOnClickListener(view -> changePreset(function, selected));
+                    Ui.addSegment(levels, segment);
+                }
+                row.addView(levels, new LinearLayout.LayoutParams(0,
+                        ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            }
+            Ui.topMargin(row, 6);
+            presetHost.addView(row);
+        }
+    }
+
+    private void changePreset(ClimateFunction function, int level) {
+        config.setPresetLevel(function, level);
+        changed();
+        rebuildPreset();
     }
 
     private void rebuildOffTargets() {
