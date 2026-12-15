@@ -82,6 +82,7 @@ final class Hvac {
     static final int WINDSCREEN_SERVICE_POSITION = 537657600;
     /** ESC sport mode: 0 keeps traction control («антибукс») on, 1 switches it off. */
     static final int ESC_SPORT_MODE = 537002752;
+    static final int AUTO_HOLD = 537265152;
     static final int EXTERIOR_LIGHT = 537136640;
 
     /**

@@ -439,9 +439,9 @@ final class ClimateCommands {
             return new Command(Type.CAR_FUNCTION, 0, 0, 0d, function);
         }
 
-        /** Commands that only nudge the car have no state to preview optimistically. */
+        /** Nudges and Auto Hold must wait for the car and must never be resent. */
         boolean isOptimistic() {
-            return type != Type.CAR_FUNCTION && id != FAN_BLOWER;
+            return type != Type.CAR_FUNCTION && id != FAN_BLOWER && id != Hvac.AUTO_HOLD;
         }
     }
 

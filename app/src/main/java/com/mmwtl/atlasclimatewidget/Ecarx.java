@@ -164,6 +164,10 @@ final class Ecarx implements CarLink {
             return;
         }
         boolean global = area == Gib.AREA_GLOBAL;
+        if (id == Hvac.AUTO_HOLD && !autoHoldAvailable()) {
+            sink.onProperty(id, area, -1d);
+            return;
+        }
         int actualId = readId(id, area, true);
         int actualArea = propertyArea(id, area);
         Object value;
@@ -243,9 +247,15 @@ final class Ecarx implements CarLink {
         }
     }
 
+    private boolean autoHoldAvailable() {
+        Object status = isFunctionSupported == null ? null
+                : call(isFunctionSupported, functions, Hvac.AUTO_HOLD);
+        return status instanceof Enum<?> && "active".equals(((Enum<?>) status).name());
+    }
+
     @Override
     public void setInt(int id, int area, int value) {
-        if (!ensure()) {
+        if (!ensure() || (id == Hvac.AUTO_HOLD && !autoHoldAvailable())) {
             return;
         }
         if (id == Hvac.DOOR && area == Hvac.ZONE_TRUNK
@@ -275,7 +285,8 @@ final class Ecarx implements CarLink {
      * the connection.
      */
     private void write(boolean isFloat, int id, int area, Number value) {
-        for (int attempt = 0; attempt < 2; attempt++) {
+        int attempts = id == Hvac.AUTO_HOLD ? 1 : 2;
+        for (int attempt = 0; attempt < attempts; attempt++) {
             if (attempt > 0 && !ensure()) {
                 return;
             }
@@ -296,7 +307,7 @@ final class Ecarx implements CarLink {
                 return;
             } catch (ReflectiveOperationException | RuntimeException error) {
                 lost(error);
-                if (attempt == 1) {
+                if (attempt == attempts - 1) {
                     Throwable cause = error instanceof InvocationTargetException
                             ? error.getCause() : error;
                     AppLog.warn("ECarX " + method.getName() + " failed", cause);

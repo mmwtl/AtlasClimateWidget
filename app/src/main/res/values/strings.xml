@@ -389,6 +389,7 @@
     <string name="fn_mirrors_short">Зеркала</string>
     <string name="fn_wipers">Сервисное положение дворников</string>
     <string name="fn_wipers_short">Дворники</string>
+    <string name="fn_auto_hold">Auto Hold</string>
     <string name="fn_traction">Антибукс</string>
     <string name="fn_traction_short">Антибукс</string>
     <string name="fn_seat_memory">Память сидений (GInputBridge)</string>

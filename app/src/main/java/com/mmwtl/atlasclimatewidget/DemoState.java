@@ -44,6 +44,7 @@ final class DemoState implements ClimateState {
         put(Hvac.FOLD_REAR_MIRROR, Gib.AREA_GLOBAL, 0);
         put(Hvac.WINDSCREEN_SERVICE_POSITION, Hvac.ZONE_DRIVER, 0);
         put(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 0);
+        put(Hvac.AUTO_HOLD, Gib.AREA_GLOBAL, 1);
     }
 
     private void put(int id, int area, double value) {

@@ -71,6 +71,26 @@ public final class EcarxTest {
     }
 
 
+    @Test
+    public void autoHoldRequiresActiveStatusEvenIfLastReadSucceeded() {
+        int id = Hvac.AUTO_HOLD;
+        Ecarx link = connect();
+        car.support.put(id, FunctionStatus.active);
+        car.values.put(id + "@g", 0);
+        link.requestProperty(id, Gib.AREA_GLOBAL, false);
+        assertEquals(List.of(id + "@" + Gib.AREA_GLOBAL + "=0.0"), answers);
+        link.setInt(id, Gib.AREA_GLOBAL, 1);
+        for (FunctionStatus status : List.of(FunctionStatus.notactive,
+                FunctionStatus.notavailable, FunctionStatus.error)) {
+            car.support.put(id, status);
+            link.setInt(id, Gib.AREA_GLOBAL, 0);
+            answers.clear();
+            link.requestProperty(id, Gib.AREA_GLOBAL, false);
+            assertEquals(List.of(id + "@" + Gib.AREA_GLOBAL + "=-1.0"), answers);
+        }
+        assertEquals(List.of(id + "@g=1"), car.sets);
+    }
+
     private void noLegacyWindshield() {
         car.support.put(Hvac.WINDSHIELD_HEAT_ATLAS, FunctionStatus.notavailable);
         car.support.put(Hvac.WINDSHIELD_HEAT_PREFACE, FunctionStatus.notavailable);

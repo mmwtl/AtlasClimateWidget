@@ -109,6 +109,31 @@ public final class ClimateCommandsTest {
                 false).isEmpty());
     }
 
+    @Test public void autoHoldOnlyTogglesConfirmedBinaryValues() {
+        ClimateStore store = store(0);
+        ClimateFunction hold = ClimateFunction.AUTO_HOLD;
+        assertFalse(hold.canSwitchOff());
+        for (int value : new int[]{0, 1, -1, 0, 2}) {
+            store.putProperty(Hvac.AUTO_HOLD, Gib.AREA_GLOBAL, value, 0);
+            ClimateState state = store.snapshot(0);
+            ClimateCommands.TileState tile = ClimateCommands.tileState(hold, state, CarModel.ATLAS);
+            if (value == 0 || value == 1) {
+                assertTrue(tile.known);
+                assertEquals(value == 1, tile.active);
+                ClimateCommands.Command command = ClimateCommands.press(hold, state,
+                        CarModel.ATLAS, false).get(0);
+                assertEquals(537265152, command.id);
+                assertEquals(Gib.AREA_GLOBAL, command.area);
+                assertEquals(1 - value, (int) command.value);
+                assertFalse(command.isOptimistic());
+            } else {
+                assertFalse(tile.known);
+                assertTrue(ClimateCommands.press(hold, state, CarModel.ATLAS, false).isEmpty());
+                assertTrue(ClimateCommands.switchOff(hold, state, CarModel.ATLAS).isEmpty());
+            }
+        }
+    }
+
     @Test public void tractionControlIsOnWhileEscSportIsOff() {
         ClimateStore store = store(0);
         store.putProperty(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 0, 0);
