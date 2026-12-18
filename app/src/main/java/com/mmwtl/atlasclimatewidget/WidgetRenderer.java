@@ -298,26 +298,11 @@ final class WidgetRenderer {
                 model.headerTop + model.headerHeight);
         drawCarReflection(canvas, left, bottom, carWidth, carHeight);
         carPaint.setAlpha(Math.round(255f * config.headerCarOpacityPercent / 100f));
-        // The studio shots face right. Mirror only the car, keeping plate lettering readable.
+        // Face the readings on the left.
+        rect.set(left, bottom - carHeight, left + carWidth, bottom);
         canvas.save();
-        canvas.translate(left + carWidth, bottom - carHeight);
-        canvas.scale(-carWidth / bounds.width(), carHeight / bounds.height());
-        canvas.translate(-bounds.left, -bounds.top);
-        if (model == CarModel.ATLAS || model == CarModel.CITYRAY) {
-            // Lettering in source pixels, identical across finishes. Preface has a blank plate.
-            if (model == CarModel.ATLAS) {
-                rect.set(770, 228, 809, 246);
-            } else {
-                rect.set(760, 227, 810, 247);
-            }
-            canvas.save();
-            canvas.clipRect(rect);
-            canvas.scale(-1f, 1f, rect.centerX(), rect.centerY());
-            canvas.drawBitmap(car.getBitmap(), bounds, bounds, carPaint);
-            canvas.restore();
-            canvas.clipOutRect(rect);
-        }
-        canvas.drawBitmap(car.getBitmap(), bounds, bounds, carPaint);
+        canvas.scale(-1f, 1f, rect.centerX(), rect.centerY());
+        canvas.drawBitmap(car.getBitmap(), bounds, rect, carPaint);
         canvas.restore();
 
         float textWidth = left - gap - side;
