@@ -51,7 +51,34 @@ public final class WidgetGeometryTest {
         float contentWidth = plan.width - 2f * plan.padding;
         float expected = WidgetGeometry.headerContentHeightPx(config, contentWidth, density);
         assertEquals(expected, plan.strips.get(0).contentHeight, 0.01f);
-        assertTrue(WidgetGeometry.headerCarHeightPx(config, contentWidth) > 0f);
+        assertTrue(WidgetGeometry.headerCarColumnWidthPx(config, contentWidth) > 0f);
+    }
+
+    @Test public void shortVehicleCardFitsAndScalesAcrossWholeSlider() {
+        WidgetConfig config = new WidgetConfig();
+        config.temperatureEnabled = config.fanEnabled = config.tilesEnabled = false;
+        config.headerCar = true;
+        float previous = 0f;
+        for (int size = 50; size <= 150; size++) {
+            config.headerCarSizePercent = size;
+            WidgetGeometry.Plan plan = WidgetGeometry.plan(config, 960f, 180f, 1f, 25);
+            assertEquals(180f, plan.totalHeight(), 0.01f);
+            float height = plan.strips.get(0).contentHeight;
+            float width = WidgetGeometry.headerCarWidthPx(config, 880f, height);
+            assertTrue(width > previous);
+            assertTrue(width / config.headerCarAspect <= height);
+            previous = width;
+        }
+    }
+
+    @Test public void vehicleCardReservesSpaceForDisconnectAndAllReadings() {
+        WidgetConfig config = new WidgetConfig();
+        config.headerCar = true;
+        float density = config.scalePercent / 100f;
+        config.headerFuel = config.headerFuelPercent = config.headerFuelFree = config.headerRange = true;
+        assertEquals(5, config.headerMetricCount());
+        assertTrue(WidgetGeometry.plan(config, 400f, 0f, 1f, 25).strips.get(0).contentHeight
+                >= WidgetGeometry.headerTextHeightDp(6) * density);
     }
 
     @Test public void singleTileMakesAWidgetOfItsOwn() {

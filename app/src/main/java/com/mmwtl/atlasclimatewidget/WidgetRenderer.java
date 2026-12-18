@@ -11,6 +11,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.text.TextPaint;
 import android.text.TextUtils;
@@ -53,17 +54,11 @@ final class WidgetRenderer {
     private final ClimateCommands.TempRange range;
     private final float dp;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    /** Opaque filtered paint for car bitmaps — never reuse {@link #paint} after reflection. */
+    /** Keep bitmap filtering independent of the reflection shader. */
     private final Paint carPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final Rect bounds = new Rect();
-    /** Studio webps keep empty canvas around the car; draw only the opaque box. */
-    private Bitmap headerCarBitmap;
-    private final Rect headerCarSrc = new Rect();
-    private static int cachedCarRes;
-    private static Bitmap cachedCarBitmap;
-    private static final Rect cachedCarSrc = new Rect();
     /** Console zone whose bar is being dragged; its large value gives way to the drag bubble. */
     private int draggedZone = -1;
     private int previewZone;
@@ -293,170 +288,51 @@ final class WidgetRenderer {
         float side = plan.padding + edge;
         float available = Math.max(0f, plan.width - 2f * side);
         float gap = WidgetGeometry.HEADER_CAR_TEXT_GAP_DP * dp;
-        float carCol = WidgetGeometry.headerCarColumnWidthPx(config, available);
-        float aspect = model.headerAspect > 0f ? model.headerAspect
-                : WidgetGeometry.headerCarAspect(config);
-        // Fit the silhouette into the column with a little vertical air.
-        float maxCarHeight = height * 0.92f;
-        float carHeight = Math.min(maxCarHeight, carCol / aspect);
-        float carWidth = carHeight * aspect;
-        if (carWidth > carCol) {
-            carWidth = carCol;
-            carHeight = carWidth / aspect;
-        }
-        // Car always sits on the right; assets face left toward the text column.
-        float carLeft = plan.width - side - carCol + (carCol - carWidth) / 2f;
-        float textLeft = side;
-        float textRight = plan.width - side - carCol - gap;
-        float textWidth = Math.max(0f, textRight - textLeft);
+        float carWidth = WidgetGeometry.headerCarWidthPx(config, available, height);
+        float carHeight = carWidth / model.headerAspect;
+        float left = plan.width - side - carWidth;
+        float bottom = (height + carHeight) / 2f;
+        BitmapDrawable car = (BitmapDrawable) context.getDrawable(model.headerDrawableRes);
+        bounds.set(model.headerLeft, model.headerTop, model.headerLeft + model.headerWidth,
+                model.headerTop + model.headerHeight);
+        rect.set(left, bottom - carHeight, left + carWidth, bottom);
+        drawCarReflection(canvas, left, bottom, carWidth, carHeight);
+        carPaint.setAlpha(Math.round(255f * config.headerCarOpacityPercent / 100f));
+        canvas.drawBitmap(car.getBitmap(), bounds, rect, carPaint);
 
-        Drawable car = context.getDrawable(model.headerDrawableRes);
-        if (car != null && ensureHeaderCarBitmap(car)) {
-            // Content aspect may differ slightly from the model constant after decode.
-            float contentAspect = headerCarSrc.width() / (float) headerCarSrc.height();
-            carHeight = Math.min(height - edge, carCol / contentAspect);
-            carWidth = carHeight * contentAspect;
-            if (carWidth > carCol) {
-                carWidth = carCol;
-                carHeight = carWidth / contentAspect;
-            }
-            float carLeftDrawn = plan.width - side - carCol + (carCol - carWidth) / 2f;
-            float floor = height - edge * 0.5f;
-            float carTop = Math.max(0f, floor - carHeight);
-            float carBottom = carTop + carHeight;
-            drawCarReflection(canvas, carLeftDrawn, carBottom, carWidth, carHeight);
-            bounds.set(Math.round(carLeftDrawn), Math.round(carTop),
-                    Math.round(carLeftDrawn + carWidth), Math.round(carBottom));
-            int carAlpha = Math.round(255f * config.headerCarOpacityPercent / 100f);
-            carPaint.setAlpha(Math.max(0, Math.min(255, carAlpha)));
-            canvas.drawBitmap(headerCarBitmap, headerCarSrc, bounds, carPaint);
-        } else if (car != null) {
-            float floor = height - edge * 0.5f;
-            float carTop = Math.max(0f, floor - carHeight);
-            float carBottom = carTop + carHeight;
-            drawCarReflection(canvas, carLeft, carBottom, carWidth, carHeight);
-            car.setBounds(Math.round(carLeft), Math.round(carTop),
-                    Math.round(carLeft + carWidth), Math.round(carBottom));
-            car.setAlpha(Math.max(0, Math.min(255,
-                    Math.round(255f * config.headerCarOpacityPercent / 100f))));
-            car.draw(canvas);
-            car.setAlpha(255);
+        float textWidth = left - gap - side;
+        if (textWidth <= 0f) {
+            return;
         }
-
-        // One size for every metric; title only a step larger so the stack stays even.
-        float titleSize = 16f * dp;
-        float lineSize = 14f * dp;
-        float titleGap = WidgetGeometry.HEADER_TITLE_GAP_DP * dp;
-        float stackGap = WidgetGeometry.HEADER_STACK_GAP_DP * dp;
-        float row = WidgetGeometry.HEADER_STACK_LINE_DP * dp;
-        int rows = parts.size() + (status != null ? 1 : 0);
-        float block = WidgetGeometry.HEADER_TITLE_DP * dp + titleGap;
-        if (rows > 0) {
-            block += rows * row + Math.max(0, rows - 1) * stackGap;
-        }
-        float y = Math.max(edge * 0.5f, (height - block) / 2f);
-
         String title = context.getString(model.titleRes);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        textPaint.setTextSize(titleSize);
-        textPaint.setColor(theme.text);
-        if (textWidth > 0f && textPaint.measureText(title) > textWidth) {
-            textPaint.setTextSize(titleSize * textWidth / textPaint.measureText(title));
-        }
-        Paint.FontMetrics titleFm = textPaint.getFontMetrics();
-        canvas.drawText(title, textLeft, y - titleFm.ascent, textPaint);
-        y += WidgetGeometry.HEADER_TITLE_DP * dp + titleGap;
-
+        textPaint.setTextSize(16f * dp);
+        float widest = textPaint.measureText(title);
         for (String[] part : parts) {
-            textPaint.setTextSize(lineSize);
-            Paint.FontMetrics fm = textPaint.getFontMetrics();
-            drawHeaderLabelValue(canvas, part[0], part[1], textLeft, y - fm.ascent, lineSize);
-            y += row + stackGap;
+            widest = Math.max(widest, labelValueWidth(part[0], part[1], 14f * dp));
         }
-        if (status != null && textWidth > 0f) {
-            textPaint.setTypeface(Typeface.DEFAULT);
-            textPaint.setTextSize(lineSize);
-            textPaint.setColor(theme.textSecondary);
-            Paint.FontMetrics fm = textPaint.getFontMetrics();
-            canvas.drawText(status, textLeft, y - fm.ascent, textPaint);
+        if (status != null) {
+            widest = Math.max(widest, statusWidth(status, 14f * dp));
         }
-    }
-
-    /**
-     * Rasterises the studio webp once and records the opaque content box so empty canvas around
-     * the car is not drawn or reserved in the strip.
-     */
-    private boolean ensureHeaderCarBitmap(Drawable car) {
-        int res = model.headerDrawableRes;
-        if (cachedCarRes == res && cachedCarBitmap != null && !cachedCarBitmap.isRecycled()
-                && !cachedCarSrc.isEmpty()) {
-            headerCarBitmap = cachedCarBitmap;
-            headerCarSrc.set(cachedCarSrc);
-            return true;
+        int rows = parts.size() + (status == null ? 0 : 1);
+        float block = WidgetGeometry.headerTextHeightDp(rows);
+        float unit = Math.min(height / block, dp * Math.min(1f, textWidth / widest));
+        float y = (height - block * unit) / 2f;
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        textPaint.setTextSize(16f * unit);
+        textPaint.setColor(theme.text);
+        canvas.drawText(title, side, y - textPaint.ascent(), textPaint);
+        y += (WidgetGeometry.HEADER_TITLE_DP + WidgetGeometry.HEADER_TITLE_GAP_DP) * unit;
+        float size = 14f * unit;
+        for (String[] part : parts) {
+            textPaint.setTextSize(size);
+            drawLabelValue(canvas, part[0], part[1], side, y - textPaint.ascent(), size);
+            y += (WidgetGeometry.HEADER_STACK_LINE_DP + WidgetGeometry.HEADER_STACK_GAP_DP) * unit;
         }
-        if (headerCarBitmap != null && !headerCarBitmap.isRecycled() && !headerCarSrc.isEmpty()) {
-            return true;
+        if (status != null) {
+            statusWidth(status, size);
+            canvas.drawText(status, side, y - textPaint.ascent(), textPaint);
         }
-        int width = car.getIntrinsicWidth();
-        int height = car.getIntrinsicHeight();
-        if (width <= 0 || height <= 0) {
-            return false;
-        }
-        headerCarBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-        Canvas raster = new Canvas(headerCarBitmap);
-        car.setBounds(0, 0, width, height);
-        car.draw(raster);
-        int[] pixels = new int[width * height];
-        headerCarBitmap.getPixels(pixels, 0, width, 0, 0, width, height);
-        int minX = width;
-        int minY = height;
-        int maxX = -1;
-        int maxY = -1;
-        boolean solidified = false;
-        for (int y = 0; y < height; y++) {
-            int row = y * width;
-            for (int x = 0; x < width; x++) {
-                int index = row + x;
-                int pixel = pixels[index];
-                int alpha = pixel >>> 24;
-                if (alpha <= 10) {
-                    if (alpha != 0 || (pixel & 0x00FFFFFF) != 0) {
-                        pixels[index] = 0;
-                        solidified = true;
-                    }
-                    continue;
-                }
-                // Visible car pixels become fully opaque so soft studio edges do not wash out.
-                if (alpha < 255) {
-                    pixels[index] = (pixel & 0x00FFFFFF) | 0xFF000000;
-                    solidified = true;
-                }
-                if (x < minX) {
-                    minX = x;
-                }
-                if (y < minY) {
-                    minY = y;
-                }
-                if (x > maxX) {
-                    maxX = x;
-                }
-                if (y > maxY) {
-                    maxY = y;
-                }
-            }
-        }
-        if (maxX < minX || maxY < minY) {
-            headerCarSrc.setEmpty();
-            return false;
-        }
-        if (solidified) {
-            headerCarBitmap.setPixels(pixels, 0, width, 0, 0, width, height);
-        }
-        headerCarSrc.set(minX, minY, maxX + 1, maxY + 1);
-        cachedCarRes = res;
-        cachedCarBitmap = headerCarBitmap;
-        cachedCarSrc.set(headerCarSrc);
-        return true;
     }
 
     /** Soft oval under the car — reads as a studio floor without needing a new asset. */
@@ -491,9 +367,7 @@ final class WidgetRenderer {
             size *= available / width;
             width = headerWidth(parts, separator, status, size);
         }
-        textPaint.setTextSize(size);
-        Paint.FontMetrics fm = textPaint.getFontMetrics();
-        float baseline = (height - fm.ascent - fm.descent) / 2f;
+        float baseline = height * 0.78f;
         float free = available - width;
         float x = side;
         if (config.headerAlign == WidgetConfig.HeaderAlign.CENTER) {
@@ -505,7 +379,7 @@ final class WidgetRenderer {
             if (index > 0) {
                 x = drawSeparator(canvas, separator, x, baseline, size);
             }
-            x = drawHeaderLabelValue(canvas, parts.get(index)[0], parts.get(index)[1], x,
+            x = drawLabelValue(canvas, parts.get(index)[0], parts.get(index)[1], x,
                     baseline, size);
         }
         if (status != null) {
@@ -575,15 +449,9 @@ final class WidgetRenderer {
 
     private float drawLabelValue(Canvas canvas, String label, String value, float x,
             float baseline, float size) {
-        return drawHeaderLabelValue(canvas, label, value, x, baseline, size);
-    }
-
-    /** Muted label, bold value — the sensor line under the car silhouette. */
-    private float drawHeaderLabelValue(Canvas canvas, String label, String value, float x,
-            float baseline, float size) {
         textPaint.setTextSize(size);
         textPaint.setTypeface(Typeface.DEFAULT);
-        textPaint.setColor(withAlpha(theme.textSecondary, 170));
+        textPaint.setColor(theme.textSecondary);
         String prefix = label + " ";
         canvas.drawText(prefix, x, baseline, textPaint);
         x += textPaint.measureText(prefix);

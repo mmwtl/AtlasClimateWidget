@@ -20,8 +20,7 @@ final class WidgetGeometry {
      * the content width — OEM vehicle tile with a dominant silhouette.
      */
     static final float HEADER_CAR_COLUMN_FRACTION = 0.58f;
-    /** Fallback aspect of {@code car_*} content (opaque box), when no model aspect yet. */
-    static final float HEADER_CAR_ASPECT = 830f / 352f;
+    private static final float HEADER_CAR_MAX_FRACTION = 0.68f;
     /** Gap between the car column and the stacked readings. */
     static final float HEADER_CAR_TEXT_GAP_DP = 12f;
     /** Extra inset inside the card so the title and car do not hug the rounded edges. */
@@ -36,10 +35,6 @@ final class WidgetGeometry {
     static final float HEADER_CAR_MIN_DP = 96f;
     static final float HEADER_GAP_DP = 6f;
 
-    /** Kept for older references; same as {@link #HEADER_CAR_COLUMN_FRACTION}. */
-    static final float HEADER_CAR_WIDTH_FRACTION = HEADER_CAR_COLUMN_FRACTION;
-    /** Kept for older references; same as {@link #HEADER_CAR_TEXT_GAP_DP}. */
-    static final float HEADER_CAR_GAP_DP = HEADER_CAR_TEXT_GAP_DP;
     static final float TEMP_ROW_DP = 50f;
     static final float TEMP_LABEL_DP = 18f;
     static final float TEMP_ROW_GAP_DP = 8f;
@@ -271,20 +266,23 @@ final class WidgetGeometry {
         if (!config.headerShowsCar() || contentWidthPx <= 0f) {
             return 0f;
         }
-        float width = contentWidthPx * HEADER_CAR_COLUMN_FRACTION
-                * config.headerCarSizePercent / 100f;
-        return Math.min(contentWidthPx * 0.68f, Math.max(0f, width));
+        // Keep 58% at the default and leave at least 32% for readings at maximum.
+        float size = config.headerCarSizePercent / 100f;
+        float fraction = size <= 1f ? HEADER_CAR_COLUMN_FRACTION * size
+                : HEADER_CAR_COLUMN_FRACTION + (size - 1f) / 0.5f
+                        * (HEADER_CAR_MAX_FRACTION - HEADER_CAR_COLUMN_FRACTION);
+        return contentWidthPx * fraction;
     }
 
-    /** Width / height used for the car column; prefers the resolved model aspect. */
-    static float headerCarAspect(WidgetConfig config) {
-        return config.headerCarAspect > 0f ? config.headerCarAspect : HEADER_CAR_ASPECT;
+    static float headerCarWidthPx(WidgetConfig config, float available, float height) {
+        // Fit the maximum first so even in a short widget the entire slider remains usable.
+        float maxWidth = height * 0.94f * config.headerCarAspect;
+        return headerCarColumnWidthPx(config, Math.min(available, maxWidth / HEADER_CAR_MAX_FRACTION));
     }
 
-    /** Pixel height of the car art for the side card. */
-    static float headerCarHeightPx(WidgetConfig config, float contentWidthPx) {
-        float carWidth = headerCarColumnWidthPx(config, contentWidthPx);
-        return carWidth > 0f ? carWidth / headerCarAspect(config) : 0f;
+    static float headerTextHeightDp(int rows) {
+        return HEADER_TITLE_DP + HEADER_TITLE_GAP_DP + rows * HEADER_STACK_LINE_DP
+                + Math.max(0, rows - 1) * HEADER_STACK_GAP_DP;
     }
 
     /** Pixel height of the INFO strip: side car card, or a single sensor line. */
@@ -294,14 +292,9 @@ final class WidgetGeometry {
             return HEADER_HEIGHT_DP * density;
         }
         float inset = 2f * HEADER_EDGE_INSET_DP * density;
-        float car = headerCarHeightPx(config, Math.max(0f, contentWidthPx - inset));
-        int metrics = config.headerMetricCount();
-        float text = HEADER_TITLE_DP * density + HEADER_TITLE_GAP_DP * density;
-        if (metrics > 0) {
-            text += metrics * HEADER_STACK_LINE_DP * density
-                    + Math.max(0, metrics - 1) * HEADER_STACK_GAP_DP * density;
-        }
-        // Size the strip to the silhouette itself — no extra vertical slack.
+        float car = headerCarColumnWidthPx(config, contentWidthPx - inset) / config.headerCarAspect;
+        // Reserve a status row so disconnecting never moves the controls below the card.
+        float text = headerTextHeightDp(config.headerMetricCount() + 1) * density;
         return Math.max(HEADER_CAR_MIN_DP * density, Math.max(car, text));
     }
 
@@ -507,7 +500,7 @@ final class WidgetGeometry {
             case INFO: {
                 float contentWidth = Math.max(0f, width - 2f * padding);
                 rows.add(new Row(block, RowKind.HEADER, 0,
-                        headerContentHeightPx(config, contentWidth, density * scale)));
+                        headerContentHeightPx(config, contentWidth, density) * scale));
                 gaps.add(HEADER_GAP_DP * density * scale);
                 break;
             }
