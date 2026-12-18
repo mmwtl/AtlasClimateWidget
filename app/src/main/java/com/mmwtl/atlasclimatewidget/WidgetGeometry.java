@@ -13,8 +13,33 @@ import java.util.List;
  */
 final class WidgetGeometry {
     static final int DEFAULT_WIDTH_DP = 640;
+    /** Single-line sensor strip without a car. */
     static final float HEADER_HEIGHT_DP = 20f;
+    /**
+     * Car column width at {@link WidgetConfig#HEADER_CAR_SIZE_DEFAULT} percent, as a fraction of
+     * the content width — OEM vehicle tile with a dominant silhouette.
+     */
+    static final float HEADER_CAR_COLUMN_FRACTION = 0.58f;
+    /** Fallback aspect of {@code car_*} content (opaque box), when no model aspect yet. */
+    static final float HEADER_CAR_ASPECT = 830f / 352f;
+    /** Gap between the car column and the stacked readings. */
+    static final float HEADER_CAR_TEXT_GAP_DP = 12f;
+    /** Extra inset inside the card so the title and car do not hug the rounded edges. */
+    static final float HEADER_EDGE_INSET_DP = 8f;
+    static final float HEADER_TITLE_DP = 20f;
+    /** Air under the model title before the sensor stack. */
+    static final float HEADER_TITLE_GAP_DP = 8f;
+    /** Every stacked metric uses the same line height. */
+    static final float HEADER_STACK_LINE_DP = 18f;
+    static final float HEADER_STACK_GAP_DP = 5f;
+    /** Floor so the car band reads as a vehicle card, not a thin banner. */
+    static final float HEADER_CAR_MIN_DP = 96f;
     static final float HEADER_GAP_DP = 6f;
+
+    /** Kept for older references; same as {@link #HEADER_CAR_COLUMN_FRACTION}. */
+    static final float HEADER_CAR_WIDTH_FRACTION = HEADER_CAR_COLUMN_FRACTION;
+    /** Kept for older references; same as {@link #HEADER_CAR_TEXT_GAP_DP}. */
+    static final float HEADER_CAR_GAP_DP = HEADER_CAR_TEXT_GAP_DP;
     static final float TEMP_ROW_DP = 50f;
     static final float TEMP_LABEL_DP = 18f;
     static final float TEMP_ROW_GAP_DP = 8f;
@@ -241,6 +266,45 @@ final class WidgetGeometry {
     private WidgetGeometry() {
     }
 
+    /** Width of the car column for the OEM-style side card. */
+    static float headerCarColumnWidthPx(WidgetConfig config, float contentWidthPx) {
+        if (!config.headerShowsCar() || contentWidthPx <= 0f) {
+            return 0f;
+        }
+        float width = contentWidthPx * HEADER_CAR_COLUMN_FRACTION
+                * config.headerCarSizePercent / 100f;
+        return Math.min(contentWidthPx * 0.68f, Math.max(0f, width));
+    }
+
+    /** Width / height used for the car column; prefers the resolved model aspect. */
+    static float headerCarAspect(WidgetConfig config) {
+        return config.headerCarAspect > 0f ? config.headerCarAspect : HEADER_CAR_ASPECT;
+    }
+
+    /** Pixel height of the car art for the side card. */
+    static float headerCarHeightPx(WidgetConfig config, float contentWidthPx) {
+        float carWidth = headerCarColumnWidthPx(config, contentWidthPx);
+        return carWidth > 0f ? carWidth / headerCarAspect(config) : 0f;
+    }
+
+    /** Pixel height of the INFO strip: side car card, or a single sensor line. */
+    static float headerContentHeightPx(WidgetConfig config, float contentWidthPx,
+            float density) {
+        if (!config.headerShowsCar()) {
+            return HEADER_HEIGHT_DP * density;
+        }
+        float inset = 2f * HEADER_EDGE_INSET_DP * density;
+        float car = headerCarHeightPx(config, Math.max(0f, contentWidthPx - inset));
+        int metrics = config.headerMetricCount();
+        float text = HEADER_TITLE_DP * density + HEADER_TITLE_GAP_DP * density;
+        if (metrics > 0) {
+            text += metrics * HEADER_STACK_LINE_DP * density
+                    + Math.max(0, metrics - 1) * HEADER_STACK_GAP_DP * density;
+        }
+        // Size the strip to the silhouette itself — no extra vertical slack.
+        return Math.max(HEADER_CAR_MIN_DP * density, Math.max(car, text));
+    }
+
     /**
      * @param widthPx widget width in pixels
      * @param heightPx available height in pixels, or 0 when the host did not report it
@@ -440,10 +504,13 @@ final class WidgetGeometry {
             WidgetConfig config, float width, float density, float scale, float padding,
             float gap, float tileExtra) {
         switch (block) {
-            case INFO:
-                rows.add(new Row(block, RowKind.HEADER, 0, HEADER_HEIGHT_DP * density * scale));
+            case INFO: {
+                float contentWidth = Math.max(0f, width - 2f * padding);
+                rows.add(new Row(block, RowKind.HEADER, 0,
+                        headerContentHeightPx(config, contentWidth, density * scale)));
                 gaps.add(HEADER_GAP_DP * density * scale);
                 break;
+            }
             case TEMPERATURE: {
                 int zones = config.hasPassengerTemperature() ? 2 : 1;
                 if (config.temperatureLayout == WidgetConfig.TempLayout.EDGES) {

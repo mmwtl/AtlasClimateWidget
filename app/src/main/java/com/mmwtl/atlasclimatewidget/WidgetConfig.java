@@ -230,12 +230,60 @@ final class WidgetConfig {
      * percent (beside the liters when both are on), free volume and range.
      */
     HeaderAlign headerAlign = HeaderAlign.CENTER;
+    /**
+     * OEM vehicle card on the right of the sensor line. The silhouette and title follow the
+     * global {@link CarModel} from {@link Prefs}; only on/off and size are per layout.
+     */
+    boolean headerCar;
+    /**
+     * Width / height of the car drawable. Filled by {@link Prefs#resolved} from {@link CarModel};
+     * not saved in JSON.
+     */
+    float headerCarAspect = CarModel.ATLAS.headerAspect;
+    /** Scales the car column around {@link WidgetGeometry#HEADER_CAR_COLUMN_FRACTION}; 50–150. */
+    static final int HEADER_CAR_SIZE_MIN = 50;
+    static final int HEADER_CAR_SIZE_MAX = 150;
+    static final int HEADER_CAR_SIZE_DEFAULT = 100;
+    int headerCarSizePercent = HEADER_CAR_SIZE_DEFAULT;
+    /** Draw opacity of the vehicle silhouette; 100 keeps the current solid look. */
+    static final int HEADER_CAR_OPACITY_MIN = 20;
+    static final int HEADER_CAR_OPACITY_MAX = 100;
+    static final int HEADER_CAR_OPACITY_DEFAULT = 100;
+    int headerCarOpacityPercent = HEADER_CAR_OPACITY_DEFAULT;
     boolean headerCabin = true;
     boolean headerOutside = true;
     boolean headerFuel;
     boolean headerFuelPercent;
     boolean headerFuelFree;
     boolean headerRange;
+
+    /** Whether the sensor line should reserve space and draw the car silhouette. */
+    boolean headerShowsCar() {
+        return headerCar;
+    }
+
+    /** How many stacked metric rows the side card shows under the model title. */
+    int headerMetricCount() {
+        int count = 0;
+        if (headerCabin) {
+            count++;
+        }
+        if (headerOutside) {
+            count++;
+        }
+        if (headerShowsFuel()) {
+            if (headerFuel || headerFuelPercent) {
+                count++;
+            }
+            if (headerFuelFree) {
+                count++;
+            }
+        }
+        if (headerRange) {
+            count++;
+        }
+        return count;
+    }
     TempLayout temperatureLayout = TempLayout.BAR;
 
     /** Whether the temperature block has only − and +, without bars. */
@@ -624,6 +672,7 @@ final class WidgetConfig {
         copy.keptWhenOff = keptWhenOff;
         copy.fuelMultiplier = fuelMultiplier;
         copy.fuelOffset = fuelOffset;
+        copy.headerCarAspect = headerCarAspect;
         return copy;
     }
 
@@ -642,6 +691,9 @@ final class WidgetConfig {
             json.put("tilesEnabled", tilesEnabled);
             json.put("temperatureZones", temperatureZones.name());
             json.put("headerAlign", headerAlign.name());
+            json.put("headerCar", headerCar);
+            json.put("headerCarSizePercent", headerCarSizePercent);
+            json.put("headerCarOpacityPercent", headerCarOpacityPercent);
             json.put("headerCabin", headerCabin);
             json.put("headerOutside", headerOutside);
             json.put("headerFuel", headerFuel);
@@ -742,6 +794,21 @@ final class WidgetConfig {
                 json.optBoolean("temperatureDual") ? TempZones.BOTH : TempZones.DRIVER);
         config.headerAlign = enumValue(HeaderAlign.class, json.optString("headerAlign"),
                 config.headerAlign);
+        if (json.has("headerCar") && json.opt("headerCar") instanceof Boolean) {
+            config.headerCar = json.optBoolean("headerCar", false);
+        } else if (json.has("headerCarImage")) {
+            String image = json.optString("headerCarImage", "NONE");
+            config.headerCar = !"NONE".equals(image) && !image.isEmpty();
+        } else {
+            // Oldest builds stored OFF / LEFT / RIGHT.
+            String legacy = json.optString("headerCar", "OFF");
+            config.headerCar = "LEFT".equals(legacy) || "RIGHT".equals(legacy)
+                    || "true".equalsIgnoreCase(legacy);
+        }
+        config.headerCarSizePercent = clamp(json.optInt("headerCarSizePercent",
+                HEADER_CAR_SIZE_DEFAULT), HEADER_CAR_SIZE_MIN, HEADER_CAR_SIZE_MAX);
+        config.headerCarOpacityPercent = clamp(json.optInt("headerCarOpacityPercent",
+                HEADER_CAR_OPACITY_DEFAULT), HEADER_CAR_OPACITY_MIN, HEADER_CAR_OPACITY_MAX);
         // Both temperatures used to share one switch.
         boolean temperatures = json.optBoolean("headerTemperatures", true);
         config.headerCabin = json.optBoolean("headerCabin", temperatures);

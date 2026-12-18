@@ -575,6 +575,7 @@ final class Prefs {
         config.keptWhenOff = keptWhenOff();
         config.fuelMultiplier = fuelMultiplier();
         config.fuelOffset = fuelOffset();
+        config.headerCarAspect = carModel().headerAspect;
         return config;
     }
 
