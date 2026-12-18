@@ -114,7 +114,10 @@
     <string name="info_fuel_percent" formatted="false">Топливо в баке, %</string>
     <string name="info_fuel_free">Свободный объём бака, л</string>
     <string name="info_range">Запас хода, км</string>
-    <string name="info_hint">Одна строка с показаниями датчиков. Если она не помещается по ширине, шрифт уменьшается. Формула топлива — во вкладке «Система».</string>
+    <string name="header_car_title">Изображение автомобиля</string>
+    <string name="header_car_size">Размер автомобиля</string>
+    <string name="header_car_opacity">Прозрачность автомобиля</string>
+    <string name="info_hint">С автомобилем — карточка как у штатного виджета: справа силуэт модели из вкладки «Система», слева название и показания столбиком; размер и прозрачность колонки настраиваются. Без автомобиля — одна строка датчиков; выравнивание текста настраивается отдельно. Если строка не помещается, шрифт уменьшается. Формула топлива — во вкладке «Система».</string>
     <string name="temp_layout_bar">Полоса</string>
     <string name="temp_layout_buttons">− и + в ряд</string>
     <string name="temp_layout_edges">− и + по краям</string>

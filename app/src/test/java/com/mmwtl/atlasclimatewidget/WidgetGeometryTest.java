@@ -34,6 +34,24 @@ public final class WidgetGeometryTest {
         assertEquals(1, plan.strips.size());
         assertEquals(WidgetGeometry.RowKind.HEADER, plan.strips.get(0).row.kind);
         assertEquals(0, plan.strips.get(0).zoneCount);
+        float scale = config.scalePercent / 100f;
+        assertEquals(WidgetGeometry.HEADER_HEIGHT_DP * scale,
+                plan.strips.get(0).contentHeight, 0.01f);
+    }
+
+    @Test public void sensorLineGrowsForCarSilhouette() {
+        WidgetConfig config = new WidgetConfig();
+        config.temperatureEnabled = false;
+        config.fanEnabled = false;
+        config.tilesEnabled = false;
+        config.headerCar = true;
+        config.headerCarSizePercent = 100;
+        WidgetGeometry.Plan plan = WidgetGeometry.plan(config, 640f, 0f, 1f, 25);
+        float density = 1f * config.scalePercent / 100f;
+        float contentWidth = plan.width - 2f * plan.padding;
+        float expected = WidgetGeometry.headerContentHeightPx(config, contentWidth, density);
+        assertEquals(expected, plan.strips.get(0).contentHeight, 0.01f);
+        assertTrue(WidgetGeometry.headerCarHeightPx(config, contentWidth) > 0f);
     }
 
     @Test public void singleTileMakesAWidgetOfItsOwn() {
