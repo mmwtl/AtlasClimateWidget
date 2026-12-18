@@ -15,12 +15,8 @@ final class WidgetGeometry {
     static final int DEFAULT_WIDTH_DP = 640;
     /** Single-line sensor strip without a car. */
     static final float HEADER_HEIGHT_DP = 20f;
-    /**
-     * Car column width at {@link WidgetConfig#HEADER_CAR_SIZE_DEFAULT} percent, as a fraction of
-     * the content width — OEM vehicle tile with a dominant silhouette.
-     */
-    static final float HEADER_CAR_COLUMN_FRACTION = 0.58f;
-    private static final float HEADER_CAR_MAX_FRACTION = 0.68f;
+    /** Natural row height stays stable when readings change. Rendering uses the actual text. */
+    private static final float HEADER_NATURAL_CAR_FRACTION = 0.58f;
     /** Gap between the car column and the stacked readings. */
     static final float HEADER_CAR_TEXT_GAP_DP = 12f;
     /** Extra inset inside the card so the title and car do not hug the rounded edges. */
@@ -261,23 +257,10 @@ final class WidgetGeometry {
     private WidgetGeometry() {
     }
 
-    /** Width of the car column for the OEM-style side card. */
-    static float headerCarColumnWidthPx(WidgetConfig config, float contentWidthPx) {
-        if (!config.headerShowsCar() || contentWidthPx <= 0f) {
-            return 0f;
-        }
-        // Keep 58% at the default and leave at least 32% for readings at maximum.
-        float size = config.headerCarSizePercent / 100f;
-        float fraction = size <= 1f ? HEADER_CAR_COLUMN_FRACTION * size
-                : HEADER_CAR_COLUMN_FRACTION + (size - 1f) / 0.5f
-                        * (HEADER_CAR_MAX_FRACTION - HEADER_CAR_COLUMN_FRACTION);
-        return contentWidthPx * fraction;
-    }
-
-    static float headerCarWidthPx(WidgetConfig config, float available, float height) {
-        // Fit the maximum first so even in a short widget the entire slider remains usable.
-        float maxWidth = height * 0.94f * config.headerCarAspect;
-        return headerCarColumnWidthPx(config, Math.min(available, maxWidth / HEADER_CAR_MAX_FRACTION));
+    /** Width after the gap. On narrow cards keep a third for the car and shrink text to fit. */
+    static float headerCarWidthPx(float available, float height, float aspect, float textWidth) {
+        float remaining = Math.max(available / 3f, available - textWidth);
+        return Math.min(remaining, height * aspect);
     }
 
     static float headerTextHeightDp(int rows) {
@@ -292,7 +275,7 @@ final class WidgetGeometry {
             return HEADER_HEIGHT_DP * density;
         }
         float inset = 2f * HEADER_EDGE_INSET_DP * density;
-        float car = headerCarColumnWidthPx(config, contentWidthPx - inset) / config.headerCarAspect;
+        float car = (contentWidthPx - inset) * HEADER_NATURAL_CAR_FRACTION / config.headerCarAspect;
         // Reserve a status row so disconnecting never moves the controls below the card.
         float text = headerTextHeightDp(config.headerMetricCount() + 1) * density;
         return Math.max(HEADER_CAR_MIN_DP * density, Math.max(car, text));

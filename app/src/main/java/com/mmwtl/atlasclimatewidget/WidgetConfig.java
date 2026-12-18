@@ -232,7 +232,7 @@ final class WidgetConfig {
     HeaderAlign headerAlign = HeaderAlign.CENTER;
     /**
      * OEM vehicle card on the right of the sensor line. The silhouette and title follow the
-     * global {@link CarModel} from {@link Prefs}; colour, size and opacity are per layout.
+     * global {@link CarModel} from {@link Prefs}; colour and opacity are per layout.
      */
     boolean headerCar;
     String headerCarColor = "";
@@ -241,11 +241,6 @@ final class WidgetConfig {
      * not saved in JSON.
      */
     float headerCarAspect = CarModel.ATLAS.headerAspect;
-    /** Scales the car column around {@link WidgetGeometry#HEADER_CAR_COLUMN_FRACTION}; 50–150. */
-    static final int HEADER_CAR_SIZE_MIN = 50;
-    static final int HEADER_CAR_SIZE_MAX = 150;
-    static final int HEADER_CAR_SIZE_DEFAULT = 100;
-    int headerCarSizePercent = HEADER_CAR_SIZE_DEFAULT;
     /** Draw opacity of the vehicle silhouette; 100 keeps the current solid look. */
     static final int HEADER_CAR_OPACITY_MIN = 20;
     static final int HEADER_CAR_OPACITY_MAX = 100;
@@ -731,7 +726,6 @@ final class WidgetConfig {
             json.put("headerAlign", headerAlign.name());
             json.put("headerCar", headerCar);
             json.put("headerCarColor", headerCarColor);
-            json.put("headerCarSizePercent", headerCarSizePercent);
             json.put("headerCarOpacityPercent", headerCarOpacityPercent);
             json.put("headerCabin", headerCabin);
             json.put("headerOutside", headerOutside);
@@ -848,8 +842,6 @@ final class WidgetConfig {
                     || "true".equalsIgnoreCase(legacy);
         }
         config.headerCarColor = json.optString("headerCarColor", "");
-        config.headerCarSizePercent = clamp(json.optInt("headerCarSizePercent",
-                HEADER_CAR_SIZE_DEFAULT), HEADER_CAR_SIZE_MIN, HEADER_CAR_SIZE_MAX);
         config.headerCarOpacityPercent = clamp(json.optInt("headerCarOpacityPercent",
                 HEADER_CAR_OPACITY_DEFAULT), HEADER_CAR_OPACITY_MIN, HEADER_CAR_OPACITY_MAX);
         // Both temperatures used to share one switch.

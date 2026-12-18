@@ -85,8 +85,8 @@ line, read as in AtlasAppWidget (`Fuel`).
 - The sensor line is its own block (`Block.INFO`), the temperature block is only the
   set-temperature bar. Without a car, the line sits left, centred or right (`HeaderAlign`,
   centred by default). With `headerCar` (off by default) the strip becomes an OEM-style side
-  card: car always on the right (~58% width at 100% size, soft floor reflection;
-  `headerCarSizePercent` 50–150; `headerCarOpacityPercent` 20–100, default 100).
+  card: car on the right, fitted to the space left after measuring the title, readings and status.
+  Ignore legacy `headerCarSizePercent`. Keep the soft floor reflection and `headerCarOpacityPercent` 20–100, default 100.
   Silhouette and title follow the global `CarModel` from System settings
   (`car_atlas_*` / `car_preface_*` / `car_cityray_*`). The layout stores the factory finish
   name in `headerCarColor`. Missing or unavailable colours use the model's first finish.

@@ -288,7 +288,29 @@ final class WidgetRenderer {
         float side = plan.padding + edge;
         float available = Math.max(0f, plan.width - 2f * side);
         float gap = WidgetGeometry.HEADER_CAR_TEXT_GAP_DP * dp;
-        float carWidth = WidgetGeometry.headerCarWidthPx(config, available, height);
+        float columns = available - gap;
+        if (columns <= 0f || height <= 0f) {
+            drawHeaderLine(canvas, strip, parts, status);
+            return;
+        }
+        int rows = parts.size() + (status == null ? 0 : 1);
+        float block = WidgetGeometry.headerTextHeightDp(rows);
+        float unit = Math.min(dp, height / block);
+        String title = context.getString(model.titleRes);
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        textPaint.setTextSize(16f * unit);
+        float widest = textPaint.measureText(title);
+        for (String[] part : parts) {
+            widest = Math.max(widest, labelValueWidth(part[0], part[1], 14f * unit));
+        }
+        if (status != null) {
+            widest = Math.max(widest, statusWidth(status, 14f * unit));
+        }
+        // A standalone card can use the space added above and below the row during fill.
+        float room = strip.firstInCard && strip.lastInCard
+                ? Math.max(height, strip.height - 2f * plan.padding) : height;
+        float carWidth = WidgetGeometry.headerCarWidthPx(columns, room, model.headerAspect, widest);
+        unit *= Math.min(1f, (columns - carWidth) / widest);
         float carHeight = carWidth / model.headerAspect;
         float left = plan.width - side - carWidth;
         float bottom = (height + carHeight) / 2f;
@@ -305,23 +327,6 @@ final class WidgetRenderer {
         canvas.drawBitmap(car.getBitmap(), bounds, rect, carPaint);
         canvas.restore();
 
-        float textWidth = left - gap - side;
-        if (textWidth <= 0f) {
-            return;
-        }
-        String title = context.getString(model.titleRes);
-        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        textPaint.setTextSize(16f * dp);
-        float widest = textPaint.measureText(title);
-        for (String[] part : parts) {
-            widest = Math.max(widest, labelValueWidth(part[0], part[1], 14f * dp));
-        }
-        if (status != null) {
-            widest = Math.max(widest, statusWidth(status, 14f * dp));
-        }
-        int rows = parts.size() + (status == null ? 0 : 1);
-        float block = WidgetGeometry.headerTextHeightDp(rows);
-        float unit = Math.min(height / block, dp * Math.min(1f, textWidth / widest));
         float y = (height - block * unit) / 2f;
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setTextSize(16f * unit);

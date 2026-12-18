@@ -45,29 +45,28 @@ public final class WidgetGeometryTest {
         config.fanEnabled = false;
         config.tilesEnabled = false;
         config.headerCar = true;
-        config.headerCarSizePercent = 100;
         WidgetGeometry.Plan plan = WidgetGeometry.plan(config, 640f, 0f, 1f, 25);
         float density = 1f * config.scalePercent / 100f;
         float contentWidth = plan.width - 2f * plan.padding;
         float expected = WidgetGeometry.headerContentHeightPx(config, contentWidth, density);
         assertEquals(expected, plan.strips.get(0).contentHeight, 0.01f);
-        assertTrue(WidgetGeometry.headerCarColumnWidthPx(config, contentWidth) > 0f);
+        assertTrue(expected > WidgetGeometry.HEADER_HEIGHT_DP * density);
     }
 
-    @Test public void shortVehicleCardFitsAndScalesAcrossWholeSlider() {
+    @Test public void vehicleUsesSpaceLeftAfterTextWithinHeightLimit() {
+        assertEquals(520f, WidgetGeometry.headerCarWidthPx(640f, 300f, 2f, 120f), 0.01f);
+        assertEquals(360f, WidgetGeometry.headerCarWidthPx(640f, 300f, 2f, 280f), 0.01f);
+        assertEquals(80f, WidgetGeometry.headerCarWidthPx(240f, 300f, 2f, 400f), 0.01f);
         WidgetConfig config = new WidgetConfig();
         config.temperatureEnabled = config.fanEnabled = config.tilesEnabled = false;
         config.headerCar = true;
-        float previous = 0f;
-        for (int size = 50; size <= 150; size++) {
-            config.headerCarSizePercent = size;
+        for (CarModel model : CarModel.values()) {
+            config.headerCarAspect = model.headerAspect;
             WidgetGeometry.Plan plan = WidgetGeometry.plan(config, 960f, 180f, 1f, 25);
             assertEquals(180f, plan.totalHeight(), 0.01f);
             float height = plan.strips.get(0).contentHeight;
-            float width = WidgetGeometry.headerCarWidthPx(config, 880f, height);
-            assertTrue(width > previous);
-            assertTrue(width / config.headerCarAspect <= height);
-            previous = width;
+            float width = WidgetGeometry.headerCarWidthPx(880f, height, model.headerAspect, 120f);
+            assertEquals(height, width / model.headerAspect, 0.01f);
         }
     }
 

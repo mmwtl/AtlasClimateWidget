@@ -2091,16 +2091,6 @@ public final class MainActivity extends ScaledActivity {
                     options.addView(headerCar);
                     if (config.headerShowsCar()) {
                         addCarColors(options);
-                        addSlider(options, getString(R.string.header_car_size),
-                                WidgetConfig.HEADER_CAR_SIZE_MIN,
-                                WidgetConfig.HEADER_CAR_SIZE_MAX,
-                                config.headerCarSizePercent,
-                                value -> value + " %",
-                                value -> {
-                                    config.headerCarSizePercent = value;
-                                    changed();
-                                },
-                                value -> rebuildBlocks());
                         addSlider(options, getString(R.string.header_car_opacity),
                                 WidgetConfig.HEADER_CAR_OPACITY_MIN,
                                 WidgetConfig.HEADER_CAR_OPACITY_MAX,

@@ -7,6 +7,15 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public final class WidgetConfigTest {
+    @Test public void ignoresLegacyCarSizeWhileKeepingAppearance() {
+        WidgetConfig config = WidgetConfig.fromJson("{\"headerCar\":true,\"headerCarSizePercent\":50,"
+                + "\"headerCarColor\":\"Racing Green\",\"headerCarOpacityPercent\":70}");
+        assertTrue(config.headerCar);
+        assertEquals("Racing Green", config.headerCarColor);
+        assertEquals(70, config.headerCarOpacityPercent);
+        assertFalse(config.toJson().contains("headerCarSizePercent"));
+    }
+
     @Test public void carColorUsesOnlyTheSelectedModelsFinishes() {
         WidgetConfig config = WidgetConfig.fromJson("{}");
         assertEquals("Starry Blue", CarModel.ATLAS.finish(config.headerCarColor).name);
@@ -56,7 +65,6 @@ public final class WidgetConfigTest {
         config.cardLayout = WidgetConfig.CardLayout.SINGLE;
         config.headerAlign = WidgetConfig.HeaderAlign.RIGHT;
         config.headerCar = true;
-        config.headerCarSizePercent = 120;
         config.headerCarOpacityPercent = 70;
         config.headerFuelFree = true;
         config.headerFuelPercent = true;
@@ -109,7 +117,6 @@ public final class WidgetConfigTest {
         assertEquals(WidgetConfig.CardLayout.SEPARATE, WidgetConfig.fromJson("{}").cardLayout);
         assertEquals(WidgetConfig.HeaderAlign.RIGHT, copy.headerAlign);
         assertTrue(copy.headerCar);
-        assertEquals(120, copy.headerCarSizePercent);
         assertEquals(70, copy.headerCarOpacityPercent);
         assertEquals(WidgetConfig.HEADER_CAR_OPACITY_DEFAULT,
                 WidgetConfig.fromJson("{}").headerCarOpacityPercent);
