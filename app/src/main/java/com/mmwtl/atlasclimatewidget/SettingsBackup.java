@@ -46,6 +46,9 @@ final class SettingsBackup {
     WidgetConfig panel;
     int panelWidthPercent = Prefs.PANEL_WIDTH_DEFAULT;
     boolean panelBottom;
+    int panelDimPercent = 50;
+    int panelOpacityPercent = 100;
+    int panelOffsetDp = 0;
     int panelCloseSeconds = Prefs.PANEL_CLOSE_DEFAULT;
     boolean panelSteeringEnabled = true;
     boolean panelShowOutline;
@@ -104,6 +107,9 @@ final class SettingsBackup {
             JSONObject window = new JSONObject();
             window.put("widthPercent", panelWidthPercent);
             window.put("bottom", panelBottom);
+            window.put("dimPercent", panelDimPercent);
+            window.put("opacityPercent", panelOpacityPercent);
+            window.put("offsetDp", panelOffsetDp);
             window.put("closeSeconds", panelCloseSeconds);
             window.put("steeringEnabled", panelSteeringEnabled);
             window.put("doubleOutline", panelShowOutline);
@@ -209,6 +215,12 @@ final class SettingsBackup {
             backup.panelWidthPercent = Prefs.clampPanelWidth(
                     window.optInt("widthPercent", Prefs.PANEL_WIDTH_DEFAULT));
             backup.panelBottom = window.optBoolean("bottom", false);
+            backup.panelDimPercent = Prefs.clampPanelDimPercent(
+                    window.optInt("dimPercent", backup.panelDimPercent));
+            backup.panelOpacityPercent = Prefs.clampPanelOpacityPercent(
+                    window.optInt("opacityPercent", backup.panelOpacityPercent));
+            backup.panelOffsetDp = Prefs.clampPanelOffsetDp(
+                    window.optInt("offsetDp", backup.panelOffsetDp));
             backup.panelCloseSeconds = Prefs.clampPanelClose(
                     window.optInt("closeSeconds", Prefs.PANEL_CLOSE_DEFAULT));
             backup.panelSteeringEnabled = window.optBoolean("steeringEnabled", true);

@@ -1181,6 +1181,7 @@ public final class MainActivity extends ScaledActivity {
         Button reset = Ui.button(this, R.string.reset_layout);
         reset.setOnClickListener(view -> {
             config = prefs.resolved(new WidgetConfig());
+            config.panelLayout = editedWidget == Prefs.PANEL_ID;
             save();
             rebuildEditor();
             refreshPreview();
@@ -1218,21 +1219,33 @@ public final class MainActivity extends ScaledActivity {
         Ui.topMargin(positions, 8);
         TextView center = Ui.segment(this, R.string.panel_center);
         TextView bottom = Ui.segment(this, R.string.panel_bottom);
+        LinearLayout offset = new LinearLayout(this);
+        offset.setOrientation(LinearLayout.VERTICAL);
+        addSlider(offset, getString(R.string.panel_offset), 0, 240, prefs.panelOffsetDp(),
+                value -> getString(R.string.dp_value, value), prefs::setPanelOffsetDp, null);
+        offset.setVisibility(prefs.panelBottom() ? View.VISIBLE : View.GONE);
         Ui.setSegmentSelected(this, center, !prefs.panelBottom());
         Ui.setSegmentSelected(this, bottom, prefs.panelBottom());
         center.setOnClickListener(view -> {
             prefs.setPanelBottom(false);
+            offset.setVisibility(View.GONE);
             Ui.setSegmentSelected(this, center, true);
             Ui.setSegmentSelected(this, bottom, false);
         });
         bottom.setOnClickListener(view -> {
             prefs.setPanelBottom(true);
+            offset.setVisibility(View.VISIBLE);
             Ui.setSegmentSelected(this, center, false);
             Ui.setSegmentSelected(this, bottom, true);
         });
         Ui.addSegment(positions, center);
         Ui.addSegment(positions, bottom);
         card.addView(positions);
+        card.addView(offset);
+        addSlider(card, getString(R.string.panel_opacity), 20, 100, prefs.panelOpacityPercent(),
+                value -> value + "%", prefs::setPanelOpacityPercent, null);
+        addSlider(card, getString(R.string.panel_dim), 0, 100, prefs.panelDimPercent(),
+                value -> value + "%", prefs::setPanelDimPercent, null);
 
         addSlider(card, getString(R.string.panel_close), 0, Prefs.PANEL_CLOSE_MAX,
                 prefs.panelCloseSeconds(), value -> value == 0
@@ -2523,7 +2536,7 @@ public final class MainActivity extends ScaledActivity {
                     config.cardOpacityPercent = step * 5;
                     changed();
                 }, null);
-        if (LauncherThemeSync.isSyncActive(this, prefs) && prefs.syncOpacity()) {
+        if (!config.panelLayout && LauncherThemeSync.isSyncActive(this, prefs) && prefs.syncOpacity()) {
             cardsHost.addView(hint(getString(R.string.card_opacity_synced_hint,
                     LauncherThemeSync.resolveOpacity(this, prefs, config, editNight))));
         }
@@ -2714,7 +2727,7 @@ public final class MainActivity extends ScaledActivity {
             float density = getApplicationContext().getResources().getDisplayMetrics().density;
             size = new WidgetViews.Size(Math.round(WidgetGeometry.DEFAULT_WIDTH_DP * density), 0);
         } else if (editedWidget == Prefs.PANEL_ID) {
-            size = ClimatePanelActivity.size(this, prefs.panelWidthPercent(), layout, state);
+            size = ClimatePanelActivity.size(this, prefs, layout, state);
         } else if (editedWidget == Prefs.OVERLAY_ID) {
             Context app = getApplicationContext();
             size = ClimateOverlay.size(app, ClimateOverlay.displayBounds(this), prefs, layout, state);

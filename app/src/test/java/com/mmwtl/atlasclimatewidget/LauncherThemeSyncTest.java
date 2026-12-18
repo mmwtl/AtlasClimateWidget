@@ -73,6 +73,9 @@ public final class LauncherThemeSyncTest {
         WidgetConfig config = new WidgetConfig();
         assertEquals(95, LauncherThemeSync.resolveOpacity(context, prefs, config, false));
         assertEquals(60, LauncherThemeSync.resolveOpacity(context, prefs, config, true));
+        WidgetConfig panel = prefs.widget(Prefs.PANEL_ID);
+        panel.cardOpacityPercent = 85;
+        assertEquals(85, LauncherThemeSync.resolveOpacity(context, prefs, panel.copy(), true));
 
         prefs.setThemeSyncLauncher(false);
         prefs.setColorThemeSeparateDayNight(true, true);

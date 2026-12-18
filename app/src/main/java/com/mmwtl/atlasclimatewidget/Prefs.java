@@ -43,6 +43,9 @@ final class Prefs {
     static final String KEY_WIDGET_PREFIX = "widget_config_";
     static final String KEY_PANEL_WIDTH = "panel_width_percent";
     static final String KEY_PANEL_BOTTOM = "panel_bottom";
+    static final String KEY_PANEL_DIM = "panel_dim";
+    static final String KEY_PANEL_OPACITY = "panel_opacity";
+    static final String KEY_PANEL_OFFSET = "panel_offset";
     static final String KEY_PANEL_CLOSE = "panel_close_seconds";
     static final String KEY_PANEL_STEERING = "panel_steering_enabled";
     // Keep the stored choice from the double-outline switch.
@@ -80,6 +83,42 @@ final class Prefs {
     static final int PANEL_WIDTH_MIN = 50;
     static final int PANEL_WIDTH_MAX = 100;
     static final int PANEL_WIDTH_DEFAULT = 92;
+    int panelOffsetDp() {
+        return clampPanelOffsetDp(preferences.getInt(KEY_PANEL_OFFSET, 0));
+    }
+
+    void setPanelOffsetDp(int value) {
+        preferences.edit().putInt(KEY_PANEL_OFFSET, clampPanelOffsetDp(value)).apply();
+    }
+
+    static int clampPanelOffsetDp(int value) {
+        return Math.max(0, Math.min(240, value));
+    }
+
+    int panelOpacityPercent() {
+        return clampPanelOpacityPercent(preferences.getInt(KEY_PANEL_OPACITY, 100));
+    }
+
+    void setPanelOpacityPercent(int value) {
+        preferences.edit().putInt(KEY_PANEL_OPACITY, clampPanelOpacityPercent(value)).apply();
+    }
+
+    static int clampPanelOpacityPercent(int value) {
+        return Math.max(20, Math.min(100, value));
+    }
+
+    int panelDimPercent() {
+        return clampPanelDimPercent(preferences.getInt(KEY_PANEL_DIM, 50));
+    }
+
+    void setPanelDimPercent(int value) {
+        preferences.edit().putInt(KEY_PANEL_DIM, clampPanelDimPercent(value)).apply();
+    }
+
+    static int clampPanelDimPercent(int value) {
+        return Math.max(0, Math.min(100, value));
+    }
+
     /** Seconds without a touch before the window closes; 0 keeps it open. */
     static final int PANEL_CLOSE_MAX = 60;
     static final int PANEL_CLOSE_DEFAULT = 15;
@@ -585,8 +624,10 @@ final class Prefs {
 
     WidgetConfig widget(int widgetId) {
         String raw = preferences.getString(KEY_WIDGET_PREFIX + widgetId, null);
-        return raw == null && widgetId != PANEL_ID
+        WidgetConfig config = raw == null && widgetId != PANEL_ID
                 ? template() : resolved(WidgetConfig.fromJson(raw));
+        config.panelLayout = widgetId == PANEL_ID;
+        return config;
     }
 
     /** Whether the widget has its own saved layout rather than the template. */
@@ -761,6 +802,9 @@ final class Prefs {
         backup.panel = widget(PANEL_ID);
         backup.panelWidthPercent = panelWidthPercent();
         backup.panelBottom = panelBottom();
+        backup.panelDimPercent = panelDimPercent();
+        backup.panelOpacityPercent = panelOpacityPercent();
+        backup.panelOffsetDp = panelOffsetDp();
         backup.panelCloseSeconds = panelCloseSeconds();
         backup.panelSteeringEnabled = panelSteeringEnabled();
         backup.panelShowOutline = panelShowOutline();
@@ -799,6 +843,9 @@ final class Prefs {
                 .putBoolean(KEY_SHOW_ONLY_IN_APP_LIST, backup.overlayAppListOnly)
                 .putInt(KEY_PANEL_WIDTH, clampPanelWidth(backup.panelWidthPercent))
                 .putBoolean(KEY_PANEL_BOTTOM, backup.panelBottom)
+                .putInt(KEY_PANEL_DIM, clampPanelDimPercent(backup.panelDimPercent))
+                .putInt(KEY_PANEL_OPACITY, clampPanelOpacityPercent(backup.panelOpacityPercent))
+                .putInt(KEY_PANEL_OFFSET, clampPanelOffsetDp(backup.panelOffsetDp))
                 .putInt(KEY_PANEL_CLOSE, clampPanelClose(backup.panelCloseSeconds))
                 .putBoolean(KEY_PANEL_STEERING, backup.panelSteeringEnabled)
                 .putBoolean(KEY_PANEL_SHOW_OUTLINE, backup.panelShowOutline);

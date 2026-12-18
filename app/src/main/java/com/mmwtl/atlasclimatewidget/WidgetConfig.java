@@ -372,6 +372,8 @@ final class WidgetConfig {
     /** The day theme's own colours; {@link #palette} and {@link #cardColor} are the night's. */
     Palette dayPalette = Palette.ATLAS;
     int dayCardColor = THEME_CARD_COLOR;
+    // Runtime only. The shortcut window owns its background even with launcher sync on.
+    boolean panelLayout;
     int cardOpacityPercent = 100;
     /** Tiles, bars, text and icons, over the card; never fully hidden. */
     int contentOpacityPercent = 100;
@@ -703,6 +705,7 @@ final class WidgetConfig {
         WidgetConfig copy = fromJson(toJson());
         copy.fanPresetCount = fanPresetCount;
         copy.keptWhenOff = keptWhenOff;
+        copy.panelLayout = panelLayout;
         copy.fuelMultiplier = fuelMultiplier;
         copy.fuelOffset = fuelOffset;
         copy.headerCarAspect = headerCarAspect;

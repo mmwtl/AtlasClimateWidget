@@ -180,7 +180,7 @@ final class LauncherThemeSync {
     }
 
     static int resolveOpacity(Context context, Prefs prefs, WidgetConfig config, boolean night) {
-        if (isSyncActive(context, prefs) && prefs.syncOpacity()) {
+        if (!config.panelLayout && isSyncActive(context, prefs) && prefs.syncOpacity()) {
             int synced = prefs.syncedWidgetOpacity(night);
             if (synced >= 0) {
                 return Math.min(100, synced);

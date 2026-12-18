@@ -48,6 +48,32 @@ import java.util.concurrent.TimeUnit;
 @Config(sdk = 30, qualifiers = "w720dp-h960dp-mdpi")
 public final class ClimatePanelActivityTest {
     @Test
+    public void bottomPanelRefitsRowsWhenWindowManagerReducesHeight() {
+        Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
+        prefs.setPanelBottom(true);
+        prefs.setPanelOffsetDp(96);
+        prefs.setPanelOpacityPercent(80);
+        prefs.setPanelDimPercent(35);
+        try (ActivityController<ClimatePanelActivity> controller = open()) {
+            ClimatePanelActivity activity = controller.get();
+            android.view.WindowManager.LayoutParams params = activity.getWindow().getAttributes();
+            assertEquals(96, params.y);
+            assertEquals(0.8f, params.alpha, 0.001f);
+            assertEquals(0.35f, params.dimAmount, 0.001f);
+            InteractiveClimateView view = panelView(activity);
+            int height = params.height - 96;
+            view.layout(0, 0, params.width, height);
+            ViewGroup rows = activity.findViewById(R.id.widget_root);
+            int total = 0;
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                ImageView image = rows.getChildAt(i).findViewById(R.id.strip_image);
+                total += image.getDrawable().getIntrinsicHeight();
+            }
+            assertEquals(height, total, 1);
+        }
+    }
+
+    @Test
     public void disablingSteeringKeepsTheWindowOpenWithoutRegisteringKeys() {
         android.app.Application application = RuntimeEnvironment.getApplication();
         Prefs prefs = new Prefs(application);

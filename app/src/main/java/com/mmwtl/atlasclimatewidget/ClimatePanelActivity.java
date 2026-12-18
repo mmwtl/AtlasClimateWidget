@@ -3,6 +3,7 @@ package com.mmwtl.atlasclimatewidget;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -42,6 +43,7 @@ public final class ClimatePanelActivity extends Activity {
     private final ClimateService.PanelHost host = this::show;
     private InteractiveClimateView content;
     private Prefs prefs;
+    private WidgetViews.Size renderSize;
     private boolean resumed;
     private OneOsPanelKeys steering;
     private boolean steeringSubscribed;
@@ -119,15 +121,18 @@ public final class ClimatePanelActivity extends Activity {
      * height (the layout then squeezes as in a short widget cell).
      */
     static WidgetViews.Size size(Context context, Prefs prefs, ClimateState state) {
-        return size(context, prefs.panelWidthPercent(), prefs.widget(Prefs.PANEL_ID), state);
+        return size(context, prefs, prefs.widget(Prefs.PANEL_ID), state);
     }
 
-    static WidgetViews.Size size(Context context, int widthPercent, WidgetConfig config,
+    static WidgetViews.Size size(Context context, Prefs prefs, WidgetConfig config,
             ClimateState state) {
         Context app = context.getApplicationContext();
         DisplayMetrics metrics = app.getResources().getDisplayMetrics();
-        int width = Math.round(metrics.widthPixels * widthPercent / 100f);
-        int maxHeight = Math.round(metrics.heightPixels * MAX_HEIGHT_SHARE);
+        Rect safe = ClimateOverlay.displayBounds(app);
+        int width = Math.round(safe.width() * prefs.panelWidthPercent() / 100f);
+        int offset = prefs.panelBottom() ? Ui.dp(app, prefs.panelOffsetDp()) : 0;
+        int maxHeight = Math.min(Math.round(safe.height() * MAX_HEIGHT_SHARE),
+                safe.height() - offset);
         WidgetGeometry.Plan natural = WidgetGeometry.plan(config.forClimate(state), width, 0f,
                 metrics.density, ClimateCommands.tempRange(state).steps());
         int height = (int) Math.ceil(natural.totalHeight());
@@ -140,10 +145,25 @@ public final class ClimatePanelActivity extends Activity {
         prefs = new Prefs(this);
         content = new InteractiveClimateView(this, this::updateIdleTimer, prefs.panelShowOutline());
         setContentView(content);
+        // An OEM window manager can grant less room than requested. Refit all strips
+        // together before the last wrap_content row absorbs the entire difference.
+        content.addOnLayoutChangeListener((view, left, top, right, bottom, l, t, r, b) -> {
+            int width = Math.round((right - left) / windowScale());
+            int height = Math.round((bottom - top) / windowScale());
+            if (renderSize != null && width > 0 && height > 0
+                    && (width != renderSize.widthPx || height != renderSize.heightPx)) {
+                render(new WidgetViews.Size(width, height),
+                        ClimateService.STORE.snapshot(SystemClock.elapsedRealtime()));
+            }
+        });
         Window window = getWindow();
         window.setGravity(prefs.panelBottom()
                 ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
-        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        WindowManager.LayoutParams params = window.getAttributes();
+        params.y = prefs.panelBottom() ? Ui.dp(this, prefs.panelOffsetDp()) : 0;
+        params.alpha = prefs.panelOpacityPercent() / 100f;
+        window.setAttributes(params);
+        window.setDimAmount(prefs.panelDimPercent() / 100f);
     }
 
     /** A second start (the same steering wheel button) closes the window. */
@@ -160,10 +180,19 @@ public final class ClimatePanelActivity extends Activity {
         ClimateState state = ClimateService.STORE.snapshot(SystemClock.elapsedRealtime());
         WidgetViews.Size size = size(this, prefs, state);
         // The application's pixels may differ from this window's; size it in its own.
-        float toWindow = getResources().getDisplayMetrics().density
-                / getApplicationContext().getResources().getDisplayMetrics().density;
+        float toWindow = windowScale();
         getWindow().setLayout(Math.round(size.widthPx * toWindow),
                 Math.round(size.heightPx * toWindow));
+        render(size, state);
+    }
+
+    private float windowScale() {
+        return getResources().getDisplayMetrics().density
+                / getApplicationContext().getResources().getDisplayMetrics().density;
+    }
+
+    private void render(WidgetViews.Size size, ClimateState state) {
+        renderSize = size;
         // Draw at once from the last known values; the service follows with fresh ones.
         ClimateService.PanelFrame first = ClimateService.buildPanel(
                 WidgetTheme.themed(this), prefs, state, size, null, 0);
@@ -351,6 +380,7 @@ public final class ClimatePanelActivity extends Activity {
     /** Another app or HOME came up: the window is a quick control, not a place to return to. */
     @Override
     protected void onStop() {
+        renderSize = null;
         ClimateService.setPanel(this, host, null);
         super.onStop();
         if (!isChangingConfigurations() && !isFinishing()) {
