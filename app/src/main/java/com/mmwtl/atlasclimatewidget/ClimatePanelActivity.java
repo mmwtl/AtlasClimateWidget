@@ -11,6 +11,7 @@ import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 
 /**
@@ -128,9 +129,10 @@ public final class ClimatePanelActivity extends Activity {
             ClimateState state) {
         Context app = context.getApplicationContext();
         DisplayMetrics metrics = app.getResources().getDisplayMetrics();
-        Rect safe = ClimateOverlay.displayBounds(app);
+        boolean manual = manualOffset(prefs);
+        Rect safe = ClimateOverlay.availableBounds(app.getSystemService(WindowManager.class), !manual);
         int width = Math.round(safe.width() * prefs.panelWidthPercent() / 100f);
-        int offset = extraBottomPx(app, prefs);
+        int offset = manual ? Ui.dp(app, prefs.panelOffsetDp()) : 0;
         int maxHeight = Math.min(Math.round(safe.height() * MAX_HEIGHT_SHARE),
                 safe.height() - offset);
         WidgetGeometry.Plan natural = WidgetGeometry.plan(config.forClimate(state), width, 0f,
@@ -139,11 +141,8 @@ public final class ClimatePanelActivity extends Activity {
         return new WidgetViews.Size(width, Math.max(1, Math.min(maxHeight, height)));
     }
 
-    // WindowManager places BOTTOM inside the system bars already excluded by displayBounds.
-    // Only the stock overlay dock needs an additional manual gap.
-    private static int extraBottomPx(Context context, Prefs prefs) {
-        return prefs.panelBottom() && !prefs.panelCustomNav()
-                ? Ui.dp(context, prefs.panelOffsetDp()) : 0;
+    private static boolean manualOffset(Prefs prefs) {
+        return prefs.panelBottom() && !prefs.panelAndroidInset();
     }
 
     @Override
@@ -167,7 +166,11 @@ public final class ClimatePanelActivity extends Activity {
         window.setGravity(prefs.panelBottom()
                 ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
         WindowManager.LayoutParams params = window.getAttributes();
-        params.y = extraBottomPx(this, prefs);
+        if (manualOffset(prefs)) {
+            // Measure the slider distance from the display edge, without adding the navbar.
+            params.setFitInsetsSides(params.getFitInsetsSides() & ~WindowInsets.Side.BOTTOM);
+            params.y = Ui.dp(this, prefs.panelOffsetDp());
+        }
         params.alpha = prefs.panelOpacityPercent() / 100f;
         window.setAttributes(params);
         window.setDimAmount(prefs.panelDimPercent() / 100f);

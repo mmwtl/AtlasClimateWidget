@@ -372,23 +372,23 @@ public final class MainActivityTest {
     }
 
     @Test
-    public void bottomBarChoicePreservesManualOffset() {
+    public void androidInsetCheckboxPreservesManualOffset() {
         Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
         prefs.setPanelOffsetDp(96);
         ActivityController<MainActivity> controller = open();
         try {
             View root = root(controller);
             find(root, "Система").performClick();
-            View custom = find(root, "Кастомный навбар");
-            assertFalse(shown(custom));
+            View androidInset = find(root, "Андроид отступ");
+            assertFalse(shown(androidInset));
             find(root, "Внизу").performClick();
             View offset = find(root, "Отступ снизу");
             assertTrue(shown(offset));
-            custom.performClick();
-            assertTrue(prefs.panelCustomNav());
+            androidInset.performClick();
+            assertTrue(prefs.panelAndroidInset());
             assertFalse(shown(offset));
-            find(root, "Штатный бар").performClick();
-            assertFalse(prefs.panelCustomNav());
+            androidInset.performClick();
+            assertFalse(prefs.panelAndroidInset());
             assertTrue(shown(offset));
             assertEquals(96, prefs.panelOffsetDp());
         } finally {

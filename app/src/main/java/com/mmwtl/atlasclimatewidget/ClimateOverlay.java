@@ -269,12 +269,16 @@ final class ClimateOverlay implements SharedPreferences.OnSharedPreferenceChange
     }
 
     static Rect availableBounds(WindowManager manager) {
+        return availableBounds(manager, true);
+    }
+
+    static Rect availableBounds(WindowManager manager, boolean fitBottom) {
         WindowMetrics metrics = manager.getMaximumWindowMetrics();
         Rect display = metrics.getBounds();
         Insets insets = metrics.getWindowInsets().getInsetsIgnoringVisibility(
                 WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
         Rect safe = new Rect(display.left + insets.left, display.top + insets.top,
-                display.right - insets.right, display.bottom - insets.bottom);
+                display.right - insets.right, display.bottom - (fitBottom ? insets.bottom : 0));
         return safe.isEmpty() ? display : safe;
     }
 

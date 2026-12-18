@@ -48,9 +48,8 @@
     <string name="panel_position">Положение</string>
     <string name="panel_center">По центру</string>
     <string name="panel_bottom">Внизу</string>
-    <string name="panel_stock_bar">Штатный бар</string>
-    <string name="panel_custom_nav">Кастомный навбар</string>
-    <string name="panel_nav_hint">Android резервирует снизу %1$d пикс. Окно откроется без дополнительного отступа.</string>
+    <string name="panel_android_inset">Андроид отступ</string>
+    <string name="panel_nav_hint">Системный отступ снизу — %1$d пикс.</string>
     <string name="panel_offset">Отступ снизу</string>
     <string name="panel_opacity">Непрозрачность окна</string>
     <string name="panel_dim">Затемнение подложки за окном</string>

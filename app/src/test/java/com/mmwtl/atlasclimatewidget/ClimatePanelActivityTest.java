@@ -48,15 +48,16 @@ import java.util.concurrent.TimeUnit;
 @Config(sdk = 30, qualifiers = "w720dp-h960dp-mdpi")
 public final class ClimatePanelActivityTest {
     @Test
-    public void customNavUsesSystemBoundsWithoutAddingTheSavedStockOffset() {
+    public void androidInsetUsesSystemBoundsWithoutAddingTheSavedOffset() {
         Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
         prefs.setPanelBottom(true);
-        prefs.setPanelCustomNav(true);
+        prefs.setPanelAndroidInset(true);
         prefs.setPanelOffsetDp(240);
         try (ActivityController<ClimatePanelActivity> controller = open()) {
             ClimatePanelActivity activity = controller.get();
             android.view.WindowManager.LayoutParams params = activity.getWindow().getAttributes();
             assertEquals(0, params.y);
+            assertTrue((params.getFitInsetsSides() & android.view.WindowInsets.Side.BOTTOM) != 0);
             prefs.setPanelBottom(false);
             assertEquals(ClimatePanelActivity.size(activity, prefs, ClimateState.EMPTY).heightPx,
                     params.height);
@@ -75,6 +76,7 @@ public final class ClimatePanelActivityTest {
             ClimatePanelActivity activity = controller.get();
             android.view.WindowManager.LayoutParams params = activity.getWindow().getAttributes();
             assertEquals(96, params.y);
+            assertEquals(0, params.getFitInsetsSides() & android.view.WindowInsets.Side.BOTTOM);
             assertEquals(0.8f, params.alpha, 0.001f);
             assertEquals(0.35f, params.dimAmount, 0.001f);
             InteractiveClimateView view = panelView(activity);

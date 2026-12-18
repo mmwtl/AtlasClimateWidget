@@ -43,7 +43,7 @@ final class Prefs {
     static final String KEY_WIDGET_PREFIX = "widget_config_";
     static final String KEY_PANEL_WIDTH = "panel_width_percent";
     static final String KEY_PANEL_BOTTOM = "panel_bottom";
-    static final String KEY_PANEL_CUSTOM_NAV = "panel_custom_nav";
+    static final String KEY_PANEL_ANDROID_INSET = "panel_custom_nav";
     static final String KEY_PANEL_DIM = "panel_dim";
     static final String KEY_PANEL_OPACITY = "panel_opacity";
     static final String KEY_PANEL_OFFSET = "panel_offset";
@@ -84,12 +84,12 @@ final class Prefs {
     static final int PANEL_WIDTH_MIN = 50;
     static final int PANEL_WIDTH_MAX = 100;
     static final int PANEL_WIDTH_DEFAULT = 92;
-    boolean panelCustomNav() {
-        return preferences.getBoolean(KEY_PANEL_CUSTOM_NAV, false);
+    boolean panelAndroidInset() {
+        return preferences.getBoolean(KEY_PANEL_ANDROID_INSET, false);
     }
 
-    void setPanelCustomNav(boolean value) {
-        preferences.edit().putBoolean(KEY_PANEL_CUSTOM_NAV, value).apply();
+    void setPanelAndroidInset(boolean value) {
+        preferences.edit().putBoolean(KEY_PANEL_ANDROID_INSET, value).apply();
     }
 
     int panelOffsetDp() {
@@ -811,7 +811,7 @@ final class Prefs {
         backup.panel = widget(PANEL_ID);
         backup.panelWidthPercent = panelWidthPercent();
         backup.panelBottom = panelBottom();
-        backup.panelCustomNav = panelCustomNav();
+        backup.panelAndroidInset = panelAndroidInset();
         backup.panelDimPercent = panelDimPercent();
         backup.panelOpacityPercent = panelOpacityPercent();
         backup.panelOffsetDp = panelOffsetDp();
@@ -853,7 +853,7 @@ final class Prefs {
                 .putBoolean(KEY_SHOW_ONLY_IN_APP_LIST, backup.overlayAppListOnly)
                 .putInt(KEY_PANEL_WIDTH, clampPanelWidth(backup.panelWidthPercent))
                 .putBoolean(KEY_PANEL_BOTTOM, backup.panelBottom)
-                .putBoolean(KEY_PANEL_CUSTOM_NAV, backup.panelCustomNav)
+                .putBoolean(KEY_PANEL_ANDROID_INSET, backup.panelAndroidInset)
                 .putInt(KEY_PANEL_DIM, clampPanelDimPercent(backup.panelDimPercent))
                 .putInt(KEY_PANEL_OPACITY, clampPanelOpacityPercent(backup.panelOpacityPercent))
                 .putInt(KEY_PANEL_OFFSET, clampPanelOffsetDp(backup.panelOffsetDp))

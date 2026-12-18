@@ -1254,15 +1254,19 @@ public final class MainActivity extends ScaledActivity {
                 .getMaximumWindowMetrics().getWindowInsets()
                 .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
         TextView navHint = hint(getString(R.string.panel_nav_hint, reserved));
-        boolean custom = prefs.panelCustomNav();
-        offset.setVisibility(custom ? View.GONE : View.VISIBLE);
-        navHint.setVisibility(custom ? View.VISIBLE : View.GONE);
-        bars.addView(panelChoice(R.string.panel_stock_bar, R.string.panel_custom_nav, custom,
-                enabled -> {
-                    prefs.setPanelCustomNav(enabled);
-                    offset.setVisibility(enabled ? View.GONE : View.VISIBLE);
-                    navHint.setVisibility(enabled ? View.VISIBLE : View.GONE);
-                }));
+        CheckBox androidInset = new CheckBox(this);
+        androidInset.setText(R.string.panel_android_inset);
+        androidInset.setTextColor(Ui.TEXT);
+        androidInset.setTextSize(15);
+        androidInset.setChecked(prefs.panelAndroidInset());
+        offset.setVisibility(androidInset.isChecked() ? View.GONE : View.VISIBLE);
+        navHint.setVisibility(androidInset.isChecked() ? View.VISIBLE : View.GONE);
+        androidInset.setOnCheckedChangeListener((view, enabled) -> {
+            prefs.setPanelAndroidInset(enabled);
+            offset.setVisibility(enabled ? View.GONE : View.VISIBLE);
+            navHint.setVisibility(enabled ? View.VISIBLE : View.GONE);
+        });
+        bars.addView(androidInset);
         bars.addView(offset);
         bars.addView(navHint);
         addSlider(card, getString(R.string.panel_opacity), 20, 100, prefs.panelOpacityPercent(),
