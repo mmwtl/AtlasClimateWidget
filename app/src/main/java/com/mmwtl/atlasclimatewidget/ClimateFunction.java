@@ -127,6 +127,8 @@ enum ClimateFunction {
     SEAT_MEMORY(R.string.fn_seat_memory, R.string.fn_seat_memory_short, Tone.NEUTRAL,
             Spec.action("SEAT_MEMORY").models(CarModel.ATLAS, CarModel.CITYRAY)
                     .icon(R.drawable.ic_fn_seat_memory)),
+    SEAT_SETTINGS2(R.string.fn_seat_settings2, R.string.fn_seat_memory_short, Tone.NEUTRAL,
+            Spec.action("SEAT_SETTINGS2").icon(R.drawable.ic_fn_seat_memory)),
     PRESET(R.string.fn_preset, R.string.fn_preset, Tone.NEUTRAL,
             Spec.group().icon(R.drawable.ic_fn_preset)),
     /** Switches off the widget's chosen functions, see {@link WidgetConfig#offTargets}. */

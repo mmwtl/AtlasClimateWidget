@@ -10,6 +10,7 @@ import android.appwidget.AppWidgetManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
@@ -776,7 +777,18 @@ public final class ClimateService extends Service {
 
     private void execute(ClimateCommands.Command command, long now) {
         if (command.type == ClimateCommands.Command.Type.CAR_FUNCTION) {
-            if (!link().carFunction(command.function)) {
+            if (ClimateFunction.SEAT_SETTINGS2.carFunction.equals(command.function)) {
+                try {
+                    startActivity(new Intent("com.geely.seatsettings2.action.OPEN")
+                            .setPackage("com.geely.seatsettings2")
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (ActivityNotFoundException | SecurityException error) {
+                    AppLog.warn("Cannot open SeatSettings2", error);
+                    MAIN.post(() -> android.widget.Toast.makeText(this,
+                            R.string.seat_settings2_unavailable, android.widget.Toast.LENGTH_SHORT)
+                            .show());
+                }
+            } else if (!link().carFunction(command.function)) {
                 Gib.carFunction(this, command.function);
             }
             return;

@@ -398,6 +398,8 @@
     <string name="fn_traction">Антибукс</string>
     <string name="fn_traction_short">Антибукс</string>
     <string name="fn_seat_memory">Память сидений (GInputBridge)</string>
+    <string name="fn_seat_settings2">Память сидений (SeatSettings2)</string>
+    <string name="seat_settings2_unavailable">Не удалось открыть SeatSettings2</string>
     <string name="fn_seat_memory_short">Память</string>
     <string name="function_unavailable">%1$s (недоступно для выбранной модели)</string>
     <string name="fn_all_off">Выключить всё</string>
