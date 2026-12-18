@@ -83,8 +83,14 @@ line, read as in AtlasAppWidget (`Fuel`).
   `verticalAlign` fields are ignored). Tile rows grow up to `MAX_TILE_ASPECT`, then card padding,
   so the last card ends at the cell bottom; bars keep their size.
 - The sensor line is its own block (`Block.INFO`), the temperature block is only the
-  set-temperature bar. The line sits left, centred or right (`HeaderAlign`, centred by default)
-  and shows any of its parts, at least one: cabin temperature, outside temperature, the liters in the tank,
+  set-temperature bar. Without a car, the line sits left, centred or right (`HeaderAlign`,
+  centred by default). With `headerCar` (off by default) the strip becomes an OEM-style side
+  card: car always on the right (~58% width at 100% size, soft floor reflection;
+  `headerCarSizePercent` 50–150; `headerCarOpacityPercent` 20–100, default 100).
+  Silhouette and title follow the global `CarModel` from System settings
+  (`car_atlas` / `car_preface` / `car_cityray`). Metrics stack on the left.
+  `HeaderAlign` applies only when the car is off.
+  The line shows any of its parts, at least one: cabin temperature, outside temperature, the liters in the tank,
   the sensor's own percent (beside the liters when both are on), the free tank volume from the Fuel Percentage sensor (`Fuel`: value × 0.5 + 4, a 54 l
   tank; at 0 the values become `<4`/`>50`) and the range on fuel (`Hvac.SENSOR_RANGE_FUEL`,
   km; 1 and below show `—`, as in AtlasAppWidget). A line wider than the widget shrinks its font.

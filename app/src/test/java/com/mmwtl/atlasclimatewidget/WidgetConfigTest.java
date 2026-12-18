@@ -46,6 +46,9 @@ public final class WidgetConfigTest {
         config.fanDirections = false;
         config.cardLayout = WidgetConfig.CardLayout.SINGLE;
         config.headerAlign = WidgetConfig.HeaderAlign.RIGHT;
+        config.headerCar = true;
+        config.headerCarSizePercent = 120;
+        config.headerCarOpacityPercent = 70;
         config.headerFuelFree = true;
         config.headerFuelPercent = true;
         config.headerRange = true;
@@ -96,6 +99,16 @@ public final class WidgetConfigTest {
         assertEquals(WidgetConfig.CardLayout.SINGLE, copy.cardLayout);
         assertEquals(WidgetConfig.CardLayout.SEPARATE, WidgetConfig.fromJson("{}").cardLayout);
         assertEquals(WidgetConfig.HeaderAlign.RIGHT, copy.headerAlign);
+        assertTrue(copy.headerCar);
+        assertEquals(120, copy.headerCarSizePercent);
+        assertEquals(70, copy.headerCarOpacityPercent);
+        assertEquals(WidgetConfig.HEADER_CAR_OPACITY_DEFAULT,
+                WidgetConfig.fromJson("{}").headerCarOpacityPercent);
+        assertFalse(WidgetConfig.fromJson("{}").headerCar);
+        assertTrue(WidgetConfig.fromJson("{\"headerCar\":true}").headerCar);
+        assertTrue(WidgetConfig.fromJson("{\"headerCar\":\"LEFT\"}").headerCar);
+        assertTrue(WidgetConfig.fromJson("{\"headerCarImage\":\"PREFACE\"}").headerCar);
+        assertFalse(WidgetConfig.fromJson("{\"headerCarImage\":\"NONE\"}").headerCar);
         assertTrue(copy.headerFuelFree);
         assertFalse(copy.headerFuel);
         assertTrue(copy.headerFuelPercent);

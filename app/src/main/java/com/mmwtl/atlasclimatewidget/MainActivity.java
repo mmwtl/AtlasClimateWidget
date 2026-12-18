@@ -2045,7 +2045,37 @@ public final class MainActivity extends ScaledActivity {
             LinearLayout options = settingsGroup();
             switch (block) {
                 case INFO:
-                    options.addView(headerAligns());
+                    Switch headerCar = switchRow(R.string.header_car_title, config.headerCar);
+                    headerCar.setOnCheckedChangeListener((button, value) -> {
+                        config.headerCar = value;
+                        changed();
+                        rebuildBlocks();
+                    });
+                    options.addView(headerCar);
+                    if (config.headerShowsCar()) {
+                        addSlider(options, getString(R.string.header_car_size),
+                                WidgetConfig.HEADER_CAR_SIZE_MIN,
+                                WidgetConfig.HEADER_CAR_SIZE_MAX,
+                                config.headerCarSizePercent,
+                                value -> value + " %",
+                                value -> {
+                                    config.headerCarSizePercent = value;
+                                    changed();
+                                },
+                                value -> rebuildBlocks());
+                        addSlider(options, getString(R.string.header_car_opacity),
+                                WidgetConfig.HEADER_CAR_OPACITY_MIN,
+                                WidgetConfig.HEADER_CAR_OPACITY_MAX,
+                                config.headerCarOpacityPercent,
+                                value -> value + " %",
+                                value -> {
+                                    config.headerCarOpacityPercent = value;
+                                    changed();
+                                },
+                                value -> rebuildBlocks());
+                    } else {
+                        options.addView(headerAligns());
+                    }
                     options.addView(partSwitch(R.string.info_cabin, config.headerCabin,
                             value -> config.headerCabin = value, config::hasInfoParts));
                     options.addView(partSwitch(R.string.info_outside, config.headerOutside,
