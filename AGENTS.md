@@ -88,7 +88,9 @@ line, read as in AtlasAppWidget (`Fuel`).
   card: car always on the right (~58% width at 100% size, soft floor reflection;
   `headerCarSizePercent` 50–150; `headerCarOpacityPercent` 20–100, default 100).
   Silhouette and title follow the global `CarModel` from System settings
-  (`car_atlas` / `car_preface` / `car_cityray`). Metrics stack on the left.
+  (`car_atlas_*` / `car_preface_*` / `car_cityray_*`). The layout stores the factory finish
+  name in `headerCarColor`. Missing or unavailable colours use the model's first finish.
+  Metrics stack on the left.
   `HeaderAlign` applies only when the car is off.
   The line shows any of its parts, at least one: cabin temperature, outside temperature, the liters in the tank,
   the sensor's own percent (beside the liters when both are on), the free tank volume from the Fuel Percentage sensor (`Fuel`: value × 0.5 + 4, a 54 l

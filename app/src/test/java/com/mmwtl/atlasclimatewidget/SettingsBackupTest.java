@@ -35,6 +35,7 @@ public final class SettingsBackupTest {
         backup.panelCloseSeconds = 0;
         backup.panelShowOutline = true;
         WidgetConfig first = new WidgetConfig();
+        first.headerCarColor = "Magnetic Grey";
         first.style = WidgetConfig.Style.CONSOLE;
         first.setTileLevels(ClimateFunction.WHEEL_HEAT, 2, 3);
         WidgetConfig second = new WidgetConfig();
@@ -45,6 +46,8 @@ public final class SettingsBackupTest {
         {
             SettingsBackup copy = SettingsBackup.parse(backup.toJson("1.2"));
             assertNotNull(copy);
+            assertEquals("Magnetic Grey", copy.widgets.get(0).headerCarColor);
+            assertEquals("", copy.widgets.get(1).headerCarColor);
             assertEquals(CarModel.CITYRAY.name(), copy.carModel);
             assertEquals(10, copy.tempStepTenths);
             assertTrue(copy.levelsFromMax);

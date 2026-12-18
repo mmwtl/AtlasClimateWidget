@@ -7,6 +7,15 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public final class WidgetConfigTest {
+    @Test public void carColorUsesOnlyTheSelectedModelsFinishes() {
+        WidgetConfig config = WidgetConfig.fromJson("{}");
+        assertEquals("Starry Blue", CarModel.ATLAS.finish(config.headerCarColor).name);
+        config.headerCarColor = "Diamond Purple";
+        assertEquals("Diamond Purple", CarModel.PREFACE.finish(config.copy().headerCarColor).name);
+        assertEquals("Aurora Blue", CarModel.CITYRAY.finish(config.headerCarColor).name);
+        assertEquals("Starry Blue", CarModel.ATLAS.finish("unknown").name);
+    }
+
     @Test public void temperatureModesPreserveLegacyLayoutsAndFollowFreshSyncOnly() {
         assertEquals(WidgetConfig.TempZones.DRIVER,
                 WidgetConfig.fromJson("{\"temperatureDual\":false}").temperatureZones);

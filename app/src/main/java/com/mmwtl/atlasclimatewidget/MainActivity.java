@@ -1390,6 +1390,7 @@ public final class MainActivity extends ScaledActivity {
             button.setOnCheckedChangeListener((view, checked) -> {
                 if (checked) {
                     prefs.setCarModel(model);
+                    rebuildBlocks();
                     rebuildFunctions();
                     globalChanged();
                 }
@@ -1991,6 +1992,40 @@ public final class MainActivity extends ScaledActivity {
         rebuildAppearance();
     }
 
+    private void addCarColors(LinearLayout options) {
+        CarModel model = prefs.carModel();
+        CarModel.Finish selected = model.finish(config.headerCarColor);
+        TextView title = label(R.string.header_car_color);
+        title.append(" · " + selected.name);
+        options.addView(title);
+        LinearLayout row = new LinearLayout(this);
+        int target = Ui.dp(this, 48);
+        int diameter = Ui.dp(this, 32);
+        for (CarModel.Finish finish : model.finishes) {
+            boolean active = finish == selected;
+            FrameLayout button = new FrameLayout(this);
+            button.setContentDescription(finish.name);
+            button.setSelected(active);
+            button.setOnClickListener(v -> {
+                config.headerCarColor = finish.name;
+                changed();
+                rebuildBlocks();
+            });
+            TextView mark = Ui.text(this, active ? "✓" : "", 20,
+                    WidgetTheme.luminance(finish.color) < 0.179 ? Color.WHITE : Color.BLACK);
+            mark.setGravity(Gravity.CENTER);
+            mark.setIncludeFontPadding(false);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(finish.color);
+            circle.setStroke(Ui.dp(this, active ? 2 : 1), active ? Ui.TEXT : Ui.TEXT_SECONDARY);
+            mark.setBackground(circle);
+            button.addView(mark, new FrameLayout.LayoutParams(diameter, diameter, Gravity.CENTER));
+            row.addView(button, target, target);
+        }
+        options.addView(row);
+    }
+
     private void rebuildBlocks() {
         blocksHost.removeAllViews();
         LinearLayout styles = new LinearLayout(this);
@@ -2055,6 +2090,7 @@ public final class MainActivity extends ScaledActivity {
                     });
                     options.addView(headerCar);
                     if (config.headerShowsCar()) {
+                        addCarColors(options);
                         addSlider(options, getString(R.string.header_car_size),
                                 WidgetConfig.HEADER_CAR_SIZE_MIN,
                                 WidgetConfig.HEADER_CAR_SIZE_MAX,

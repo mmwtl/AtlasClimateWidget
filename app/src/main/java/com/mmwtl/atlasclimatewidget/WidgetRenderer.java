@@ -278,7 +278,7 @@ final class WidgetRenderer {
     }
 
     /**
-     * OEM vehicle tile: dominant car (facing the text) with a soft floor reflection, model title
+     * OEM vehicle tile: dominant car with a soft floor reflection, model title
      * and evenly sized stacked readings, inset from the card edges.
      */
     private void drawHeaderCarCard(Canvas canvas, WidgetGeometry.Strip strip,
@@ -292,7 +292,8 @@ final class WidgetRenderer {
         float carHeight = carWidth / model.headerAspect;
         float left = plan.width - side - carWidth;
         float bottom = (height + carHeight) / 2f;
-        BitmapDrawable car = (BitmapDrawable) context.getDrawable(model.headerDrawableRes);
+        BitmapDrawable car = (BitmapDrawable) context.getDrawable(
+                model.finish(config.headerCarColor).drawable);
         bounds.set(model.headerLeft, model.headerTop, model.headerLeft + model.headerWidth,
                 model.headerTop + model.headerHeight);
         rect.set(left, bottom - carHeight, left + carWidth, bottom);

@@ -232,9 +232,10 @@ final class WidgetConfig {
     HeaderAlign headerAlign = HeaderAlign.CENTER;
     /**
      * OEM vehicle card on the right of the sensor line. The silhouette and title follow the
-     * global {@link CarModel} from {@link Prefs}; only on/off and size are per layout.
+     * global {@link CarModel} from {@link Prefs}; colour, size and opacity are per layout.
      */
     boolean headerCar;
+    String headerCarColor = "";
     /**
      * Width / height of the car drawable. Filled by {@link Prefs#resolved} from {@link CarModel};
      * not saved in JSON.
@@ -729,6 +730,7 @@ final class WidgetConfig {
             json.put("temperatureZones", temperatureZones.name());
             json.put("headerAlign", headerAlign.name());
             json.put("headerCar", headerCar);
+            json.put("headerCarColor", headerCarColor);
             json.put("headerCarSizePercent", headerCarSizePercent);
             json.put("headerCarOpacityPercent", headerCarOpacityPercent);
             json.put("headerCabin", headerCabin);
@@ -845,6 +847,7 @@ final class WidgetConfig {
             config.headerCar = "LEFT".equals(legacy) || "RIGHT".equals(legacy)
                     || "true".equalsIgnoreCase(legacy);
         }
+        config.headerCarColor = json.optString("headerCarColor", "");
         config.headerCarSizePercent = clamp(json.optInt("headerCarSizePercent",
                 HEADER_CAR_SIZE_DEFAULT), HEADER_CAR_SIZE_MIN, HEADER_CAR_SIZE_MAX);
         config.headerCarOpacityPercent = clamp(json.optInt("headerCarOpacityPercent",
