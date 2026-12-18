@@ -372,6 +372,31 @@ public final class MainActivityTest {
     }
 
     @Test
+    public void bottomBarChoicePreservesManualOffset() {
+        Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
+        prefs.setPanelOffsetDp(96);
+        ActivityController<MainActivity> controller = open();
+        try {
+            View root = root(controller);
+            find(root, "Система").performClick();
+            View custom = find(root, "Кастомный навбар");
+            assertFalse(shown(custom));
+            find(root, "Внизу").performClick();
+            View offset = find(root, "Отступ снизу");
+            assertTrue(shown(offset));
+            custom.performClick();
+            assertTrue(prefs.panelCustomNav());
+            assertFalse(shown(offset));
+            find(root, "Штатный бар").performClick();
+            assertFalse(prefs.panelCustomNav());
+            assertTrue(shown(offset));
+            assertEquals(96, prefs.panelOffsetDp());
+        } finally {
+            close(controller);
+        }
+    }
+
+    @Test
     public void steeringSwitchHidesOutlineWithoutResettingItsChoice() {
         Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
         prefs.setPanelShowOutline(true);

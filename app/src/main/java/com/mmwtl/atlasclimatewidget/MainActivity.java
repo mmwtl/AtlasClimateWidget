@@ -23,6 +23,8 @@ import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -1203,6 +1205,26 @@ public final class MainActivity extends ScaledActivity {
         return card;
     }
 
+    private LinearLayout panelChoice(int first, int second, boolean selectedSecond,
+            BoolListener onChange) {
+        LinearLayout row = new LinearLayout(this);
+        Ui.topMargin(row, 8);
+        TextView left = Ui.segment(this, first);
+        TextView right = Ui.segment(this, second);
+        Ui.addSegment(row, left);
+        Ui.addSegment(row, right);
+        Ui.setSegmentSelected(this, left, !selectedSecond);
+        Ui.setSegmentSelected(this, right, selectedSecond);
+        View.OnClickListener select = view -> {
+            Ui.setSegmentSelected(this, left, view == left);
+            Ui.setSegmentSelected(this, right, view == right);
+            onChange.onValue(view == right);
+        };
+        left.setOnClickListener(select);
+        right.setOnClickListener(select);
+        return row;
+    }
+
     /** The climate window: binding, position, steering focus and auto-close. */
     private LinearLayout buildPanelCard() {
         LinearLayout card = Ui.card(this);
@@ -1214,34 +1236,35 @@ public final class MainActivity extends ScaledActivity {
                 prefs::setPanelWidthPercent, null);
 
         card.addView(label(R.string.panel_position));
-        LinearLayout positions = new LinearLayout(this);
-        positions.setOrientation(LinearLayout.HORIZONTAL);
-        Ui.topMargin(positions, 8);
-        TextView center = Ui.segment(this, R.string.panel_center);
-        TextView bottom = Ui.segment(this, R.string.panel_bottom);
+        LinearLayout bars = new LinearLayout(this);
+        bars.setOrientation(LinearLayout.VERTICAL);
+        bars.setVisibility(prefs.panelBottom() ? View.VISIBLE : View.GONE);
+        card.addView(panelChoice(R.string.panel_center, R.string.panel_bottom, prefs.panelBottom(),
+                bottom -> {
+                    prefs.setPanelBottom(bottom);
+                    bars.setVisibility(bottom ? View.VISIBLE : View.GONE);
+                }));
+        card.addView(bars);
+
         LinearLayout offset = new LinearLayout(this);
         offset.setOrientation(LinearLayout.VERTICAL);
         addSlider(offset, getString(R.string.panel_offset), 0, 240, prefs.panelOffsetDp(),
                 value -> getString(R.string.dp_value, value), prefs::setPanelOffsetDp, null);
-        offset.setVisibility(prefs.panelBottom() ? View.VISIBLE : View.GONE);
-        Ui.setSegmentSelected(this, center, !prefs.panelBottom());
-        Ui.setSegmentSelected(this, bottom, prefs.panelBottom());
-        center.setOnClickListener(view -> {
-            prefs.setPanelBottom(false);
-            offset.setVisibility(View.GONE);
-            Ui.setSegmentSelected(this, center, true);
-            Ui.setSegmentSelected(this, bottom, false);
-        });
-        bottom.setOnClickListener(view -> {
-            prefs.setPanelBottom(true);
-            offset.setVisibility(View.VISIBLE);
-            Ui.setSegmentSelected(this, center, false);
-            Ui.setSegmentSelected(this, bottom, true);
-        });
-        Ui.addSegment(positions, center);
-        Ui.addSegment(positions, bottom);
-        card.addView(positions);
-        card.addView(offset);
+        int reserved = getApplicationContext().getSystemService(WindowManager.class)
+                .getMaximumWindowMetrics().getWindowInsets()
+                .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars()).bottom;
+        TextView navHint = hint(getString(R.string.panel_nav_hint, reserved));
+        boolean custom = prefs.panelCustomNav();
+        offset.setVisibility(custom ? View.GONE : View.VISIBLE);
+        navHint.setVisibility(custom ? View.VISIBLE : View.GONE);
+        bars.addView(panelChoice(R.string.panel_stock_bar, R.string.panel_custom_nav, custom,
+                enabled -> {
+                    prefs.setPanelCustomNav(enabled);
+                    offset.setVisibility(enabled ? View.GONE : View.VISIBLE);
+                    navHint.setVisibility(enabled ? View.VISIBLE : View.GONE);
+                }));
+        bars.addView(offset);
+        bars.addView(navHint);
         addSlider(card, getString(R.string.panel_opacity), 20, 100, prefs.panelOpacityPercent(),
                 value -> value + "%", prefs::setPanelOpacityPercent, null);
         addSlider(card, getString(R.string.panel_dim), 0, 100, prefs.panelDimPercent(),

@@ -130,13 +130,20 @@ public final class ClimatePanelActivity extends Activity {
         DisplayMetrics metrics = app.getResources().getDisplayMetrics();
         Rect safe = ClimateOverlay.displayBounds(app);
         int width = Math.round(safe.width() * prefs.panelWidthPercent() / 100f);
-        int offset = prefs.panelBottom() ? Ui.dp(app, prefs.panelOffsetDp()) : 0;
+        int offset = extraBottomPx(app, prefs);
         int maxHeight = Math.min(Math.round(safe.height() * MAX_HEIGHT_SHARE),
                 safe.height() - offset);
         WidgetGeometry.Plan natural = WidgetGeometry.plan(config.forClimate(state), width, 0f,
                 metrics.density, ClimateCommands.tempRange(state).steps());
         int height = (int) Math.ceil(natural.totalHeight());
         return new WidgetViews.Size(width, Math.max(1, Math.min(maxHeight, height)));
+    }
+
+    // WindowManager places BOTTOM inside the system bars already excluded by displayBounds.
+    // Only the stock overlay dock needs an additional manual gap.
+    private static int extraBottomPx(Context context, Prefs prefs) {
+        return prefs.panelBottom() && !prefs.panelCustomNav()
+                ? Ui.dp(context, prefs.panelOffsetDp()) : 0;
     }
 
     @Override
@@ -160,7 +167,7 @@ public final class ClimatePanelActivity extends Activity {
         window.setGravity(prefs.panelBottom()
                 ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.CENTER);
         WindowManager.LayoutParams params = window.getAttributes();
-        params.y = prefs.panelBottom() ? Ui.dp(this, prefs.panelOffsetDp()) : 0;
+        params.y = extraBottomPx(this, prefs);
         params.alpha = prefs.panelOpacityPercent() / 100f;
         window.setAttributes(params);
         window.setDimAmount(prefs.panelDimPercent() / 100f);

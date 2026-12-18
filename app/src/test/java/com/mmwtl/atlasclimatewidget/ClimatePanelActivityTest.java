@@ -48,6 +48,23 @@ import java.util.concurrent.TimeUnit;
 @Config(sdk = 30, qualifiers = "w720dp-h960dp-mdpi")
 public final class ClimatePanelActivityTest {
     @Test
+    public void customNavUsesSystemBoundsWithoutAddingTheSavedStockOffset() {
+        Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
+        prefs.setPanelBottom(true);
+        prefs.setPanelCustomNav(true);
+        prefs.setPanelOffsetDp(240);
+        try (ActivityController<ClimatePanelActivity> controller = open()) {
+            ClimatePanelActivity activity = controller.get();
+            android.view.WindowManager.LayoutParams params = activity.getWindow().getAttributes();
+            assertEquals(0, params.y);
+            prefs.setPanelBottom(false);
+            assertEquals(ClimatePanelActivity.size(activity, prefs, ClimateState.EMPTY).heightPx,
+                    params.height);
+            assertEquals(240, prefs.panelOffsetDp());
+        }
+    }
+
+    @Test
     public void bottomPanelRefitsRowsWhenWindowManagerReducesHeight() {
         Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
         prefs.setPanelBottom(true);

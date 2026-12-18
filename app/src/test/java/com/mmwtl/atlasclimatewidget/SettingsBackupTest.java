@@ -32,6 +32,7 @@ public final class SettingsBackupTest {
         backup.panel.setTileLevels(ClimateFunction.PASSENGER_HEAT, 3);
         backup.panelWidthPercent = 75;
         backup.panelBottom = true;
+        backup.panelCustomNav = true;
         backup.panelDimPercent = 35;
         backup.panelOpacityPercent = 80;
         backup.panelOffsetDp = 96;
@@ -73,6 +74,7 @@ public final class SettingsBackupTest {
                     copy.panel.activeLevels(ClimateFunction.PASSENGER_HEAT)));
             assertEquals(75, copy.panelWidthPercent);
             assertTrue(copy.panelBottom);
+            assertTrue(copy.panelCustomNav);
             assertEquals(35, copy.panelDimPercent);
             assertEquals(80, copy.panelOpacityPercent);
             assertEquals(96, copy.panelOffsetDp);
@@ -196,6 +198,7 @@ public final class SettingsBackupTest {
         assertNull(parsed.panel);
         assertEquals(Prefs.PANEL_WIDTH_DEFAULT, parsed.panelWidthPercent);
         assertFalse(parsed.panelBottom);
+        assertFalse(parsed.panelCustomNav);
         assertEquals(50, parsed.panelDimPercent);
         assertEquals(100, parsed.panelOpacityPercent);
         assertEquals(0, parsed.panelOffsetDp);
