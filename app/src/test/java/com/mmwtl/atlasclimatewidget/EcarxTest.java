@@ -121,13 +121,45 @@ public final class EcarxTest {
     }
 
     @Test
-    public void anotherLegacyWindshieldWinsOverOrdinaryDefrostWithoutModelSelection() {
-        noLegacyWindshield();
+    public void windshield2026IgnoresOtherModelsLegacyIds() {
+        car.support.put(Hvac.WINDSHIELD_HEAT_ATLAS, FunctionStatus.notavailable);
         car.support.put(Hvac.WINDSHIELD_HEAT_CITYRAY, FunctionStatus.active);
+        car.support.put(Hvac.WINDSHIELD_HEAT_PREFACE, FunctionStatus.error);
         car.support.put(Hvac.WINDSHIELD_HEAT_2026, FunctionStatus.active);
         Ecarx link = connect();
         link.setInt(Hvac.WINDSHIELD_HEAT_ATLAS, Gib.AREA_GLOBAL, 1);
-        assertEquals(List.of(Hvac.WINDSHIELD_HEAT_CITYRAY + "@g=1"), car.sets);
+        assertEquals(List.of(Hvac.WINDSHIELD_HEAT_2026 + "@g=1"), car.sets);
+    }
+
+    @Test
+    public void rearDefrostAlsoTogglesMirrorDefrostWhenSupported() {
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
+        Ecarx link = connect();
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
+        assertEquals(List.of(
+                Hvac.DEFROST_REAR + "@g=1",
+                Hvac.MIRROR_DEFROST + "@g=1",
+                Hvac.DEFROST_REAR + "@g=0",
+                Hvac.MIRROR_DEFROST + "@g=0"
+        ), car.sets);
+    }
+
+    @Test
+    public void rearDefrostSkipsMirrorDefrostWhenUnsupportedOrUnknown() {
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.error);
+        Ecarx link = connect();
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.notavailable);
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
+        // Cached false stays false until reconnect.
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        assertEquals(List.of(
+                Hvac.DEFROST_REAR + "@g=1",
+                Hvac.DEFROST_REAR + "@g=0",
+                Hvac.DEFROST_REAR + "@g=1"
+        ), car.sets);
     }
 
     @Test

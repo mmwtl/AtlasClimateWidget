@@ -31,6 +31,8 @@ final class Hvac {
     static final int CIRCULATION = 268632320;
     static final int DEFROST_FRONT_MAX = 268698112;
     static final int DEFROST_REAR = 268698368;
+    /** Separate mirror heating on 2026 head units ({@code BCM_FUNC_FOLD_REAR_MIRROR_DEFROST}). */
+    static final int MIRROR_DEFROST = 554763776;
     static final int SEAT_VENTILATION = 268763392;
     static final int SEAT_HEATING = 268763648;
     static final int TEMP = 268828928;

@@ -82,6 +82,7 @@ final class Ecarx implements CarLink {
     private Integer sunshadeArea;
     private Boolean tailgateState;
     private Boolean blower;
+    private Boolean mirrorDefrost;
     /** The tailgate's last direction, 1 up and 2 down: a half-open stop reverses it. */
     private int tailgateMove;
 
@@ -270,6 +271,9 @@ final class Ecarx implements CarLink {
             value = command;
         }
         write(false, id, area, value);
+        if (id == Hvac.DEFROST_REAR && area == Gib.AREA_GLOBAL && hasMirrorDefrost()) {
+            write(false, Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, value);
+        }
     }
 
     @Override
@@ -346,11 +350,14 @@ final class Ecarx implements CarLink {
         sunshadeArea = null;
         tailgateState = null;
         blower = null;
+        mirrorDefrost = null;
     }
 
     /**
-     * The windshield heating id this head unit uses. The 2026 one is chosen only after explicit
-     * answers, never after an error or silence. Without {@code probe} only a known answer is used.
+     * The windshield heating id this head unit uses, matching MyGeelyWidgets: the selected
+     * model's legacy id is checked first; only when it is explicitly unsupported and
+     * {@link Hvac#WINDSHIELD_HEAT_2026} is supported is the 2026 id chosen. Without {@code probe}
+     * only a known answer is used.
      */
     private int propertyId(int id, boolean probe) {
         if (id != Hvac.WINDSHIELD_HEAT_ATLAS && id != Hvac.WINDSHIELD_HEAT_PREFACE
@@ -361,18 +368,11 @@ final class Ecarx implements CarLink {
         if (resolved != null || !probe) {
             return resolved != null ? resolved : id;
         }
-        // Probe all legacy variants first: DEFROST_FRONT can mean ordinary airflow on old cars.
-        int[] candidates = {id, Hvac.WINDSHIELD_HEAT_ATLAS, Hvac.WINDSHIELD_HEAT_PREFACE,
-                Hvac.WINDSHIELD_HEAT_CITYRAY};
-        boolean allUnsupported = true;
-        for (int candidate : candidates) {
-            Boolean exists = supported(candidate);
-            if (Boolean.TRUE.equals(exists)) {
-                return resolve(id, candidate);
-            }
-            allUnsupported &= Boolean.FALSE.equals(exists);
+        Boolean legacy = supported(id);
+        if (Boolean.TRUE.equals(legacy)) {
+            return resolve(id, id);
         }
-        if (!allUnsupported) {
+        if (!Boolean.FALSE.equals(legacy)) {
             return id;
         }
         Boolean newer = supported(Hvac.WINDSHIELD_HEAT_2026);
@@ -384,6 +384,16 @@ final class Ecarx implements CarLink {
             propertyIds.put(id, id);
         }
         return id;
+    }
+
+    private boolean hasMirrorDefrost() {
+        if (mirrorDefrost == null && functions != null) {
+            mirrorDefrost = supported(Hvac.MIRROR_DEFROST);
+            if (Boolean.TRUE.equals(mirrorDefrost)) {
+                AppLog.info("ECarX mirror defrost: " + Hvac.MIRROR_DEFROST);
+            }
+        }
+        return Boolean.TRUE.equals(mirrorDefrost);
     }
 
     private int resolve(int id, int actual) {
