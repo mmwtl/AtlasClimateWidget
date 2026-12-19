@@ -88,6 +88,7 @@ final class Ecarx implements CarLink {
     private Boolean tailgateState;
     private Boolean blower;
     private Boolean mirrorDefrost;
+    private Runnable pendingMirror;
     /** The tailgate's last direction, 1 up and 2 down: a half-open stop reverses it. */
     private int tailgateMove;
 
@@ -267,8 +268,30 @@ final class Ecarx implements CarLink {
             value = command;
         }
         write(false, id, area, value);
-        if (id == Hvac.DEFROST_REAR && area == Gib.AREA_GLOBAL && hasMirrorDefrost()) {
+        if (id == Hvac.DEFROST_REAR && area == Gib.AREA_GLOBAL && functions != null) {
+            setMirrorDefrost(value);
+        }
+    }
+
+    private void setMirrorDefrost(int value) {
+        cancelPendingMirror();
+        if (hasMirrorDefrost()) {
             write(false, Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, value);
+        } else if (!warmedUp()) {
+            pendingMirror = () -> {
+                pendingMirror = null;
+                if (hasMirrorDefrost()) {
+                    write(false, Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, value);
+                }
+            };
+            worker.postDelayed(pendingMirror, warmupDelay());
+        }
+    }
+
+    private void cancelPendingMirror() {
+        if (pendingMirror != null) {
+            worker.removeCallbacks(pendingMirror);
+            pendingMirror = null;
         }
     }
 
@@ -344,17 +367,21 @@ final class Ecarx implements CarLink {
         tailgateState = null;
         blower = null;
         mirrorDefrost = null;
+        cancelPendingMirror();
     }
 
     private boolean warmedUp() {
         return SystemClock.elapsedRealtime() - connectedAt >= supportWarmupMs;
     }
 
+    private long warmupDelay() {
+        return Math.max(1L, connectedAt + supportWarmupMs - SystemClock.elapsedRealtime());
+    }
+
     private void retryAfterWarmup(int id) {
         if (!warmupRetries.add(id)) {
             return;
         }
-        long delay = Math.max(1L, connectedAt + supportWarmupMs - SystemClock.elapsedRealtime());
         worker.postDelayed(() -> {
             if (functions == null) {
                 return;
@@ -367,7 +394,7 @@ final class Ecarx implements CarLink {
                 requestProperty(id, area.getKey(), area.getValue());
             }
             watch(id);
-        }, delay);
+        }, warmupDelay());
     }
 
     /**
@@ -393,19 +420,19 @@ final class Ecarx implements CarLink {
         if (!Boolean.FALSE.equals(legacy)) {
             return id;
         }
+        // On older cars the 2026 id can be ordinary airflow even while legacy is warming up.
+        if (!warmedUp()) {
+            retryAfterWarmup(id);
+            return id;
+        }
         Boolean newer = supported(Hvac.WINDSHIELD_HEAT_2026);
         if (Boolean.TRUE.equals(newer)) {
             return resolve(id, Hvac.WINDSHIELD_HEAT_2026);
         }
         if (Boolean.FALSE.equals(newer)) {
-            if (warmedUp()) {
-                // The car has no windshield heating at all: keep the model's id and stop asking.
-                propertyIds.put(id, id);
-                AppLog.info("ECarX windshield heating: neither " + id + " nor "
-                        + Hvac.WINDSHIELD_HEAT_2026 + " supported");
-            } else {
-                retryAfterWarmup(id);
-            }
+            propertyIds.put(id, id);
+            AppLog.info("ECarX windshield heating: neither " + id + " nor "
+                    + Hvac.WINDSHIELD_HEAT_2026 + " supported");
         }
         return id;
     }
