@@ -142,11 +142,18 @@ public final class ClimateCommandsTest {
     }
 
     @Test public void autoHoldOnlyTogglesConfirmedBinaryValues() {
+        assertConfirmedToggle(ClimateFunction.AUTO_HOLD, 537265152);
+    }
+
+    @Test public void hdcOnlyTogglesConfirmedBinaryValues() {
+        assertConfirmedToggle(ClimateFunction.HDC, 537265408);
+    }
+
+    private void assertConfirmedToggle(ClimateFunction hold, int id) {
         ClimateStore store = store(0);
-        ClimateFunction hold = ClimateFunction.AUTO_HOLD;
         assertFalse(hold.canSwitchOff());
         for (int value : new int[]{0, 1, -1, 0, 2}) {
-            store.putProperty(Hvac.AUTO_HOLD, Gib.AREA_GLOBAL, value, 0);
+            store.putProperty(id, Gib.AREA_GLOBAL, value, 0);
             ClimateState state = store.snapshot(0);
             ClimateCommands.TileState tile = ClimateCommands.tileState(hold, state, CarModel.ATLAS);
             if (value == 0 || value == 1) {
@@ -154,7 +161,7 @@ public final class ClimateCommandsTest {
                 assertEquals(value == 1, tile.active);
                 ClimateCommands.Command command = ClimateCommands.press(hold, state,
                         CarModel.ATLAS, false).get(0);
-                assertEquals(537265152, command.id);
+                assertEquals(id, command.id);
                 assertEquals(Gib.AREA_GLOBAL, command.area);
                 assertEquals(1 - value, (int) command.value);
                 assertFalse(command.isOptimistic());

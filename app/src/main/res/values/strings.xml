@@ -402,6 +402,8 @@
     <string name="fn_mirrors_short">Зеркала</string>
     <string name="fn_wipers">Сервисное положение дворников</string>
     <string name="fn_wipers_short">Дворники</string>
+    <string name="fn_hdc">Спуск с горы (HDC)</string>
+    <string name="fn_hdc_short">HDC</string>
     <string name="fn_auto_hold">Auto Hold</string>
     <string name="fn_mirror_defrost">Обогрев зеркал</string>
     <string name="fn_mirror_defrost_short">Обогр. зеркал</string>

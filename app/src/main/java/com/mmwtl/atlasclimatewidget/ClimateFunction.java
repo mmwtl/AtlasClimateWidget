@@ -130,6 +130,9 @@ enum ClimateFunction {
     AUTO_HOLD(R.string.fn_auto_hold, R.string.fn_auto_hold, Tone.NEUTRAL,
             Spec.toggle(Hvac.AUTO_HOLD, Gib.AREA_GLOBAL, 1, 0).body()
                     .icon(R.drawable.ic_fn_auto_hold)),
+    HDC(R.string.fn_hdc, R.string.fn_hdc_short, Tone.NEUTRAL,
+            Spec.toggle(Hvac.HDC_SWITCH, Gib.AREA_GLOBAL, 1, 0).body()
+                    .icon(R.drawable.ic_fn_hdc)),
     SEAT_MEMORY(R.string.fn_seat_memory, R.string.fn_seat_memory_short, Tone.NEUTRAL,
             Spec.action("SEAT_MEMORY").models(CarModel.ATLAS, CarModel.CITYRAY)
                     .icon(R.drawable.ic_fn_seat_memory)),

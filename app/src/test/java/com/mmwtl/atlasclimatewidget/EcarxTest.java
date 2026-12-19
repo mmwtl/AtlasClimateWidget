@@ -77,7 +77,15 @@ public final class EcarxTest {
 
     @Test
     public void autoHoldRequiresActiveStatusEvenIfLastReadSucceeded() {
-        int id = Hvac.AUTO_HOLD;
+        assertRequiresActiveStatus(Hvac.AUTO_HOLD);
+    }
+
+    @Test
+    public void hdcRequiresActiveStatusEvenIfLastReadSucceeded() {
+        assertRequiresActiveStatus(Hvac.HDC_SWITCH);
+    }
+
+    private void assertRequiresActiveStatus(int id) {
         Ecarx link = connect();
         car.support.put(id, FunctionStatus.active);
         car.values.put(id + "@g", 0);

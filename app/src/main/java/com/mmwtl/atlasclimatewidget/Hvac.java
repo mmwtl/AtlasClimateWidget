@@ -86,11 +86,12 @@ final class Hvac {
     static final int ESC_SPORT_MODE = 537002752;
     static final int ENGINE_STOP_START = 537002240;
     static final int AUTO_HOLD = 537265152;
+    static final int HDC_SWITCH = 537265408;
     static final int EXTERIOR_LIGHT = 537136640;
 
     static boolean requiresBinaryState(int id) {
         return id == AUTO_HOLD || id == ENGINE_STOP_START || id == MIRROR_DEFROST
-                || id == ESC_SPORT_MODE;
+                || id == ESC_SPORT_MODE || id == HDC_SWITCH;
     }
 
     /**

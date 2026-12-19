@@ -247,7 +247,7 @@ final class Ecarx implements CarLink {
         if (id == Hvac.MIRROR_DEFROST) {
             return Boolean.TRUE.equals(supported(id));
         }
-        if (id != Hvac.AUTO_HOLD && id != Hvac.ENGINE_STOP_START) {
+        if (id != Hvac.AUTO_HOLD && id != Hvac.ENGINE_STOP_START && id != Hvac.HDC_SWITCH) {
             return true;
         }
         Object status = isFunctionSupported == null ? null
