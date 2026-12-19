@@ -28,6 +28,11 @@ public final class Car implements ICar, ICarFunction, ISensor {
     public final Map<String, FunctionStatus> zonedSupport = new HashMap<>();
     public int rejectedFunction;
     public int supportQueries;
+    public int zonelessCalls;
+
+    private static String zoneKey(int zone) {
+        return zone == Integer.MIN_VALUE ? "g" : String.valueOf(zone);
+    }
 
     @Override
     public FunctionStatus isFunctionSupported(int function, int zone) {
@@ -78,22 +83,24 @@ public final class Car implements ICar, ICarFunction, ISensor {
 
     @Override
     public float getCustomizeFunctionValue(int function) {
+        zonelessCalls++;
         return value(function, "g").floatValue();
     }
 
     @Override
     public float getCustomizeFunctionValue(int function, int zone) {
-        return value(function, String.valueOf(zone)).floatValue();
+        return value(function, zoneKey(zone)).floatValue();
     }
 
     @Override
     public int getFunctionValue(int function) {
+        zonelessCalls++;
         return value(function, "g").intValue();
     }
 
     @Override
     public int getFunctionValue(int function, int zone) {
-        return value(function, String.valueOf(zone)).intValue();
+        return value(function, zoneKey(zone)).intValue();
     }
 
     @Override
@@ -104,6 +111,7 @@ public final class Car implements ICar, ICarFunction, ISensor {
 
     @Override
     public boolean setCustomizeFunctionValue(int function, float value) {
+        zonelessCalls++;
         if (down) {
             throw new IllegalStateException("car service is down");
         }
@@ -116,12 +124,13 @@ public final class Car implements ICar, ICarFunction, ISensor {
         if (down) {
             throw new IllegalStateException("car service is down");
         }
-        sets.add(function + "@" + zone + "=" + value);
+        sets.add(function + "@" + zoneKey(zone) + "=" + value);
         return function != rejectedFunction;
     }
 
     @Override
     public boolean setFunctionValue(int function, int value) {
+        zonelessCalls++;
         if (down) {
             throw new IllegalStateException("car service is down");
         }
@@ -134,7 +143,7 @@ public final class Car implements ICar, ICarFunction, ISensor {
         if (down) {
             throw new IllegalStateException("car service is down");
         }
-        sets.add(function + "@" + zone + "=" + value);
+        sets.add(function + "@" + zoneKey(zone) + "=" + value);
         return function != rejectedFunction;
     }
 

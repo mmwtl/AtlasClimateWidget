@@ -3,6 +3,7 @@ package com.mmwtl.atlasclimatewidget;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
+import android.os.SystemClock;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationHandler;
@@ -39,6 +40,12 @@ final class Ecarx implements CarLink {
     /** State of the direct link, not a setting, so not in {@link SettingsBackup}. */
     private static final String STATE = "ecarx_state";
     private static final String SEAT_SLOT = "seat_memory_slot";
+    /**
+     * AdaptAPI may answer {@code notavailable} right after {@code Car.create} while the car
+     * service warms up (MyGeelyWidgets waits 2.5 s). Negative support answers are not cached until
+     * this window passes. Package-private for unit tests.
+     */
+    static long supportWarmupMs = 3_000L;
 
     private final Context context;
     private final Handler worker;
@@ -46,13 +53,9 @@ final class Ecarx implements CarLink {
     private final Method create;
     private final Method getFunctionManager;
     private final Method getSensorManager;
-    private final Method getInt;
     private final Method getZonedInt;
-    private final Method getFloat;
     private final Method getZonedFloat;
-    private final Method setInt;
     private final Method setZonedInt;
-    private final Method setFloat;
     private final Method setZonedFloat;
     private final Method registerWatcher;
     private final Method unregisterWatcher;
@@ -68,11 +71,13 @@ final class Ecarx implements CarLink {
     private Object car;
     private Object functions;
     private Object sensors;
+    private long connectedAt;
     private boolean answered;
     private final Map<Integer, Map<Integer, Boolean>> watched = new HashMap<>();
     private final Set<Integer> watchedSensors = new HashSet<>();
     private final Set<Integer> registered = new HashSet<>();
     private final Set<Integer> registeredSensors = new HashSet<>();
+    private final Set<Integer> warmupRetries = new HashSet<>();
     /**
      * Variants of the API this head unit uses, found from its support answers and forgotten with
      * the car service. Null means the car has not answered yet; a definite «no» is kept too, so
@@ -99,13 +104,9 @@ final class Ecarx implements CarLink {
         create = carClass.getMethod("create", Context.class);
         getFunctionManager = carInterface.getMethod("getICarFunction");
         getSensorManager = carInterface.getMethod("getSensorManager");
-        getInt = function.getMethod("getFunctionValue", int.class);
         getZonedInt = function.getMethod("getFunctionValue", int.class, int.class);
-        getFloat = function.getMethod("getCustomizeFunctionValue", int.class);
         getZonedFloat = function.getMethod("getCustomizeFunctionValue", int.class, int.class);
-        setInt = function.getMethod("setFunctionValue", int.class, int.class);
         setZonedInt = function.getMethod("setFunctionValue", int.class, int.class, int.class);
-        setFloat = function.getMethod("setCustomizeFunctionValue", int.class, float.class);
         setZonedFloat = function.getMethod("setCustomizeFunctionValue", int.class, int.class,
                 float.class);
         registerWatcher = function.getMethod("registerFunctionValueWatcher", int.class,
@@ -164,7 +165,6 @@ final class Ecarx implements CarLink {
         if (!ensure()) {
             return;
         }
-        boolean global = area == Gib.AREA_GLOBAL;
         if (id == Hvac.AUTO_HOLD && !autoHoldAvailable()) {
             sink.onProperty(id, area, -1d);
             return;
@@ -173,13 +173,9 @@ final class Ecarx implements CarLink {
         int actualArea = propertyArea(id, area);
         Object value;
         try {
-            if (isFloat) {
-                value = global ? read(getFloat, functions, actualId)
-                        : read(getZonedFloat, functions, actualId, actualArea);
-            } else {
-                value = global ? read(getInt, functions, actualId)
-                        : read(getZonedInt, functions, actualId, actualArea);
-            }
+            value = isFloat
+                    ? read(getZonedFloat, functions, actualId, actualArea)
+                    : read(getZonedInt, functions, actualId, actualArea);
         } catch (UnsupportedOperationException unsupported) {
             // The car answered that it has no such function; the bridge reports that as -1.
             answer();
@@ -297,14 +293,10 @@ final class Ecarx implements CarLink {
             boolean global = area == Gib.AREA_GLOBAL;
             int actualId = global && !isFloat ? propertyId(id, true) : id;
             int actualArea = global ? area : propertyArea(id, area);
-            Method method = isFloat
-                    ? (global ? setFloat : setZonedFloat)
-                    : (global ? setInt : setZonedInt);
+            Method method = isFloat ? setZonedFloat : setZonedInt;
             Object result;
             try {
-                result = global
-                        ? read(method, functions, actualId, value)
-                        : read(method, functions, actualId, actualArea, value);
+                result = read(method, functions, actualId, actualArea, value);
             } catch (UnsupportedOperationException unsupported) {
                 AppLog.warn("ECarX " + method.getName() + " unsupported for id=" + actualId,
                         unsupported);
@@ -347,17 +339,43 @@ final class Ecarx implements CarLink {
 
     private void forgetVariants() {
         propertyIds.clear();
+        warmupRetries.clear();
         sunshadeArea = null;
         tailgateState = null;
         blower = null;
         mirrorDefrost = null;
     }
 
+    private boolean warmedUp() {
+        return SystemClock.elapsedRealtime() - connectedAt >= supportWarmupMs;
+    }
+
+    private void retryAfterWarmup(int id) {
+        if (!warmupRetries.add(id)) {
+            return;
+        }
+        long delay = Math.max(1L, connectedAt + supportWarmupMs - SystemClock.elapsedRealtime());
+        worker.postDelayed(() -> {
+            if (functions == null) {
+                return;
+            }
+            Map<Integer, Boolean> areas = watched.get(id);
+            if (areas == null || areas.isEmpty()) {
+                return;
+            }
+            for (Map.Entry<Integer, Boolean> area : new HashMap<>(areas).entrySet()) {
+                requestProperty(id, area.getKey(), area.getValue());
+            }
+            watch(id);
+        }, delay);
+    }
+
     /**
      * The windshield heating id this head unit uses, matching MyGeelyWidgets: the selected
      * model's legacy id is checked first; only when it is explicitly unsupported and
      * {@link Hvac#WINDSHIELD_HEAT_2026} is supported is the 2026 id chosen. Without {@code probe}
-     * only a known answer is used.
+     * only a known answer is used. Negative answers during the warmup window are retried once it
+     * passes.
      */
     private int propertyId(int id, boolean probe) {
         if (id != Hvac.WINDSHIELD_HEAT_ATLAS && id != Hvac.WINDSHIELD_HEAT_PREFACE
@@ -380,17 +398,27 @@ final class Ecarx implements CarLink {
             return resolve(id, Hvac.WINDSHIELD_HEAT_2026);
         }
         if (Boolean.FALSE.equals(newer)) {
-            // The car has no windshield heating at all: keep the model's id and stop asking.
-            propertyIds.put(id, id);
+            if (warmedUp()) {
+                // The car has no windshield heating at all: keep the model's id and stop asking.
+                propertyIds.put(id, id);
+                AppLog.info("ECarX windshield heating: neither " + id + " nor "
+                        + Hvac.WINDSHIELD_HEAT_2026 + " supported");
+            } else {
+                retryAfterWarmup(id);
+            }
         }
         return id;
     }
 
     private boolean hasMirrorDefrost() {
         if (mirrorDefrost == null && functions != null) {
-            mirrorDefrost = supported(Hvac.MIRROR_DEFROST);
-            if (Boolean.TRUE.equals(mirrorDefrost)) {
+            Boolean supported = supported(Hvac.MIRROR_DEFROST);
+            if (Boolean.TRUE.equals(supported)) {
+                mirrorDefrost = Boolean.TRUE;
                 AppLog.info("ECarX mirror defrost: " + Hvac.MIRROR_DEFROST);
+            } else if (Boolean.FALSE.equals(supported) && warmedUp()) {
+                mirrorDefrost = Boolean.FALSE;
+                AppLog.info("ECarX mirror defrost unsupported");
             }
         }
         return Boolean.TRUE.equals(mirrorDefrost);
@@ -405,9 +433,12 @@ final class Ecarx implements CarLink {
     private int readId(int id, int area, boolean probe) {
         if (id == Hvac.DOOR && area == Hvac.ZONE_TRUNK) {
             if (tailgateState == null && probe) {
-                tailgateState = supported(Hvac.TAILGATE_STATE, area);
-                if (Boolean.TRUE.equals(tailgateState)) {
+                Boolean state = supported(Hvac.TAILGATE_STATE, area);
+                if (Boolean.TRUE.equals(state)) {
+                    tailgateState = Boolean.TRUE;
                     AppLog.info("ECarX tailgate state: " + Hvac.TAILGATE_STATE);
+                } else if (Boolean.FALSE.equals(state) && warmedUp()) {
+                    tailgateState = Boolean.FALSE;
                 }
             }
             return Boolean.TRUE.equals(tailgateState) ? Hvac.TAILGATE_STATE : id;
@@ -470,7 +501,7 @@ final class Ecarx implements CarLink {
                 if (Boolean.TRUE.equals(newer)) {
                     sunshadeArea = Hvac.ZONE_SUNSHADE_2026;
                     AppLog.info("ECarX sunshade area: " + sunshadeArea);
-                } else if (Boolean.FALSE.equals(newer)) {
+                } else if (Boolean.FALSE.equals(newer) && warmedUp()) {
                     sunshadeArea = area;
                 }
             }
@@ -485,9 +516,15 @@ final class Ecarx implements CarLink {
             return false;
         }
         if (blower == null && ensure()) {
-            blower = supported(ClimateCommands.FAN_BLOWER, Hvac.ZONE_ROW_1_ALL);
-            if (Boolean.FALSE.equals(blower)) {
-                AppLog.info("ECarX has no fan blower step, fan -/+ set the speed");
+            Boolean supported = supported(ClimateCommands.FAN_BLOWER, Hvac.ZONE_ROW_1_ALL);
+            if (Boolean.TRUE.equals(supported)) {
+                blower = Boolean.TRUE;
+            } else if (Boolean.FALSE.equals(supported)) {
+                if (warmedUp()) {
+                    blower = Boolean.FALSE;
+                    AppLog.info("ECarX has no fan blower step, fan -/+ set the speed");
+                }
+                return false;
             }
         }
         return !Boolean.FALSE.equals(blower);
@@ -521,10 +558,12 @@ final class Ecarx implements CarLink {
     }
 
     private Boolean supported(int id) {
-        if (isFunctionSupported == null) {
-            return null;
+        Boolean status = isFunctionSupported == null ? null
+                : supportStatus(call(isFunctionSupported, functions, id));
+        if (status == null && isZonedFunctionSupported != null) {
+            status = supportStatus(call(isZonedFunctionSupported, functions, id, Gib.AREA_GLOBAL));
         }
-        return supportStatus(call(isFunctionSupported, functions, id));
+        return status;
     }
 
     private Boolean supported(int id, int area) {
@@ -554,6 +593,9 @@ final class Ecarx implements CarLink {
             }
             if (car != null && functions == null) {
                 functions = getFunctionManager.invoke(car);
+                if (functions != null) {
+                    connectedAt = SystemClock.elapsedRealtime();
+                }
             }
             if (car != null && sensors == null) {
                 sensors = getSensorManager.invoke(car);

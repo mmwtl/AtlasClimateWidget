@@ -20,7 +20,9 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSystemClock;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -46,6 +48,7 @@ public final class EcarxTest {
 
     @Before
     public void setUp() {
+        Ecarx.supportWarmupMs = 0L;
         Car.createError = null;
         Car.creations = 0;
         CarImpl.createError = null;
@@ -56,6 +59,7 @@ public final class EcarxTest {
 
     @After
     public void tearDown() {
+        Ecarx.supportWarmupMs = 3_000L;
         Car.instance = null;
         Car.createError = null;
         Car.creations = 0;
@@ -159,6 +163,54 @@ public final class EcarxTest {
                 Hvac.DEFROST_REAR + "@g=1",
                 Hvac.DEFROST_REAR + "@g=0",
                 Hvac.DEFROST_REAR + "@g=1"
+        ), car.sets);
+        assertEquals(0, car.zonelessCalls);
+    }
+
+    @Test
+    public void negativeSupportDuringWarmupIsRetriedForWindshieldAndMirrors() {
+        Ecarx.supportWarmupMs = 3_000L;
+        int logical = Hvac.WINDSHIELD_HEAT_ATLAS;
+        int actual = Hvac.WINDSHIELD_HEAT_2026;
+        car.support.put(logical, FunctionStatus.notavailable);
+        car.support.put(actual, FunctionStatus.notavailable);
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.notavailable);
+        car.values.put(logical + "@g", 0);
+        car.values.put(actual + "@g", 1);
+        Ecarx link = connect();
+        link.requestProperty(logical, Gib.AREA_GLOBAL, false);
+        link.listenProperty(logical, Gib.AREA_GLOBAL, false);
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        assertEquals(List.of(Hvac.DEFROST_REAR + "@g=1"), car.sets);
+
+        // Car service finishes warming up and reports 2026 features as supported.
+        car.support.put(actual, FunctionStatus.active);
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
+        ShadowSystemClock.advanceBy(Duration.ofMillis(3_000L));
+        ShadowLooper.idleMainLooper();
+
+        assertTrue(car.watchers.containsKey(actual));
+        assertTrue(answers.contains(logical + "@" + Gib.AREA_GLOBAL + "=1.0"));
+        link.setInt(logical, Gib.AREA_GLOBAL, 0);
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
+        assertEquals(List.of(
+                Hvac.DEFROST_REAR + "@g=1",
+                actual + "@g=0",
+                Hvac.DEFROST_REAR + "@g=0",
+                Hvac.MIRROR_DEFROST + "@g=0"
+        ), car.sets);
+        assertEquals(0, car.zonelessCalls);
+    }
+
+    @Test
+    public void globalSupportFallsBackToZoneAllWhenZonelessReturnsError() {
+        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.error);
+        car.zonedSupport.put(Hvac.MIRROR_DEFROST + "@" + Gib.AREA_GLOBAL, FunctionStatus.active);
+        Ecarx link = connect();
+        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        assertEquals(List.of(
+                Hvac.DEFROST_REAR + "@g=1",
+                Hvac.MIRROR_DEFROST + "@g=1"
         ), car.sets);
     }
 
