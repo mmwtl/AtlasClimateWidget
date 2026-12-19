@@ -266,6 +266,8 @@ public final class WidgetConfigTest {
                 ClimateFunction.DRIVER_HEAT.icon(atlas, 9));
         assertEquals(R.drawable.ic_oem_rear_seat_left,
                 ClimateFunction.REAR_LEFT_HEAT.icon(oem, 3));
+        assertEquals(R.drawable.ic_fn_hdc, ClimateFunction.HDC.icon(atlas, 0));
+        assertEquals(R.drawable.ic_geely_hdc, ClimateFunction.HDC.icon(oem, 0));
         assertEquals(R.drawable.ic_oem_auto, ClimateFunction.AUTO.icon(oem, 0));
         assertEquals(0, ClimateFunction.AUTO.icon(atlas, 0));
         assertEquals(0, ClimateFunction.TEMP_SYNC.icon(oem, 0));
