@@ -136,35 +136,31 @@ public final class EcarxTest {
     }
 
     @Test
-    public void rearDefrostAlsoTogglesMirrorDefrostWhenSupported() {
+    public void rearAndMirrorHeatingAreIndependent() {
         car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
+        car.values.put(Hvac.MIRROR_DEFROST + "@g", 1);
         Ecarx link = connect();
+        link.requestProperty(Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, false);
+        assertTrue(answers.contains(Hvac.MIRROR_DEFROST + "@" + Gib.AREA_GLOBAL + "=1.0"));
         link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        link.setInt(Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, 0);
         link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
-        assertEquals(List.of(
-                Hvac.DEFROST_REAR + "@g=1",
-                Hvac.MIRROR_DEFROST + "@g=1",
-                Hvac.DEFROST_REAR + "@g=0",
-                Hvac.MIRROR_DEFROST + "@g=0"
-        ), car.sets);
+        link.setInt(Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, 1);
+        assertEquals(List.of(Hvac.DEFROST_REAR + "@g=1", Hvac.MIRROR_DEFROST + "@g=0",
+                Hvac.DEFROST_REAR + "@g=0", Hvac.MIRROR_DEFROST + "@g=1"), car.sets);
     }
 
     @Test
-    public void rearDefrostSkipsMirrorDefrostWhenUnsupportedOrUnknown() {
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.error);
+    public void unavailableSwitchesDoNotWriteOrFallBackToRearGlass() {
         Ecarx link = connect();
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.notavailable);
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
-        // Cached false stays false until reconnect.
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
-        assertEquals(List.of(
-                Hvac.DEFROST_REAR + "@g=1",
-                Hvac.DEFROST_REAR + "@g=0",
-                Hvac.DEFROST_REAR + "@g=1"
-        ), car.sets);
-        assertEquals(0, car.zonelessCalls);
+        for (int id : new int[]{Hvac.MIRROR_DEFROST, Hvac.ENGINE_STOP_START}) {
+            car.support.put(id, FunctionStatus.notavailable);
+            link.setInt(id, Gib.AREA_GLOBAL, 1);
+            car.support.put(id, FunctionStatus.active);
+        }
+        assertTrue(car.sets.isEmpty());
+        link.setInt(Hvac.ENGINE_STOP_START, Gib.AREA_GLOBAL, 1);
+        assertEquals(List.of(Hvac.ENGINE_STOP_START + "@g=1"), car.sets);
     }
 
     @Test
@@ -187,37 +183,7 @@ public final class EcarxTest {
     }
 
     @Test
-    public void onlyLatestMirrorCommandSurvivesWarmup() {
-        Ecarx.supportWarmupMs = 3_000L;
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.notavailable);
-        Ecarx link = connect();
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
-        ShadowSystemClock.advanceBy(Duration.ofMillis(3_000L));
-        ShadowLooper.idleMainLooper();
-        assertEquals(List.of(Hvac.DEFROST_REAR + "@g=1", Hvac.DEFROST_REAR + "@g=0",
-                Hvac.MIRROR_DEFROST + "@g=0"), car.sets);
-    }
-
-    @Test
-    public void reconnectDiscardsPendingMirrorCommand() {
-        Ecarx.supportWarmupMs = 3_000L;
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.notavailable);
-        Ecarx link = connect();
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
-        car.down = true;
-        link.requestProperty(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, false);
-        car.down = false;
-        car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.active);
-        link.requestProperty(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, false);
-        ShadowSystemClock.advanceBy(Duration.ofMillis(3_000L));
-        ShadowLooper.idleMainLooper();
-        assertEquals(List.of(Hvac.DEFROST_REAR + "@g=1"), car.sets);
-    }
-
-    @Test
-    public void negativeSupportDuringWarmupIsRetriedForWindshieldAndMirrors() {
+    public void negativeSupportDuringWarmupIsRetriedForWindshield() {
         Ecarx.supportWarmupMs = 3_000L;
         int logical = Hvac.WINDSHIELD_HEAT_ATLAS;
         int actual = Hvac.WINDSHIELD_HEAT_2026;
@@ -244,10 +210,8 @@ public final class EcarxTest {
         link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 0);
         assertEquals(List.of(
                 Hvac.DEFROST_REAR + "@g=1",
-                Hvac.MIRROR_DEFROST + "@g=1",
                 actual + "@g=0",
-                Hvac.DEFROST_REAR + "@g=0",
-                Hvac.MIRROR_DEFROST + "@g=0"
+                Hvac.DEFROST_REAR + "@g=0"
         ), car.sets);
         assertEquals(0, car.zonelessCalls);
     }
@@ -257,9 +221,8 @@ public final class EcarxTest {
         car.support.put(Hvac.MIRROR_DEFROST, FunctionStatus.error);
         car.zonedSupport.put(Hvac.MIRROR_DEFROST + "@" + Gib.AREA_GLOBAL, FunctionStatus.active);
         Ecarx link = connect();
-        link.setInt(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1);
+        link.setInt(Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, 1);
         assertEquals(List.of(
-                Hvac.DEFROST_REAR + "@g=1",
                 Hvac.MIRROR_DEFROST + "@g=1"
         ), car.sets);
     }

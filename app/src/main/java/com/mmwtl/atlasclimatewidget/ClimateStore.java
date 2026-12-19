@@ -35,8 +35,8 @@ final class ClimateStore {
     /** Stores a property result. The bridge reports failed reads as -1. */
     synchronized void putProperty(int id, int area, double value, long now) {
         lastResultAt = now;
-        // Never allow an Auto Hold tap based on a previous reading after a failed poll.
-        if (id == Hvac.AUTO_HOLD && value != 0d && value != 1d) {
+        // Never allow a toggle based on a previous reading after a failed poll.
+        if (Hvac.requiresBinaryState(id) && value != 0d && value != 1d) {
             values.remove(propertyKey(id, area));
             return;
         }

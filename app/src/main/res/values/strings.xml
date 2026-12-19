@@ -403,7 +403,10 @@
     <string name="fn_wipers">Сервисное положение дворников</string>
     <string name="fn_wipers_short">Дворники</string>
     <string name="fn_auto_hold">Auto Hold</string>
-    <string name="fn_traction">Антибукс</string>
+    <string name="fn_mirror_defrost">Обогрев зеркал</string>
+    <string name="fn_mirror_defrost_short">Обогр. зеркал</string>
+    <string name="fn_start_stop">Старт-стоп</string>
+    <string name="fn_traction">Антибукс OFF</string>
     <string name="fn_traction_short">Антибукс</string>
     <string name="fn_seat_memory">Память сидений (GInputBridge)</string>
     <string name="fn_seat_settings2">Память сидений (SeatSettings2)</string>

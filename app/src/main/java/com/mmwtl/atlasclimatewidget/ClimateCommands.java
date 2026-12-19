@@ -441,7 +441,7 @@ final class ClimateCommands {
 
         /** Nudges and Auto Hold must wait for the car and must never be resent. */
         boolean isOptimistic() {
-            return type != Type.CAR_FUNCTION && id != FAN_BLOWER && id != Hvac.AUTO_HOLD;
+            return type != Type.CAR_FUNCTION && id != FAN_BLOWER && !Hvac.requiresBinaryState(id);
         }
     }
 
@@ -466,7 +466,7 @@ final class ClimateCommands {
         }
         int id = function.propertyId(model);
         Double raw = function.hasProperty() ? value(function, state, id) : null;
-        if (raw == null && function.body) {
+        if (raw == null && (function.body || function == ClimateFunction.MIRROR_DEFROST)) {
             // A blind tap could open the tailgate or fold the mirrors unseen.
             return Collections.emptyList();
         }
@@ -526,7 +526,7 @@ final class ClimateCommands {
         }
         int id = function.propertyId(model);
         Double raw = value(function, state, id);
-        if (raw == null && function.body) {
+        if (raw == null && (function.body || function == ClimateFunction.MIRROR_DEFROST)) {
             // A blind command could trigger a moving part like the tailgate or mirrors unseen.
             return Collections.emptyList();
         }
@@ -668,7 +668,7 @@ final class ClimateCommands {
                 continue;
             }
             TileState tileState = tileState(target, state, model);
-            if (tileState.known && !tileState.active) {
+            if (!tileState.active && (tileState.known || target == ClimateFunction.MIRROR_DEFROST)) {
                 continue;
             }
             Command off = Command.setInt(target.propertyId(model), target.area,

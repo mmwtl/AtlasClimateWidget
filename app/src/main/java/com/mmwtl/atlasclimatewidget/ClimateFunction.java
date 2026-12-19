@@ -31,6 +31,9 @@ enum ClimateFunction {
             Spec.toggle(Hvac.DEFROST_REAR, Gib.AREA_GLOBAL, 1, 0)
                     .icon(R.drawable.ic_fn_rear_defrost)
                     .oem(R.drawable.ic_oem_rear_defrost)),
+    MIRROR_DEFROST(R.string.fn_mirror_defrost, R.string.fn_mirror_defrost_short, Tone.WARM,
+            Spec.toggle(Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, 1, 0)
+                    .icon(R.drawable.ic_fn_mirror_defrost)),
     WHEEL_HEAT(R.string.fn_wheel_heat, R.string.fn_wheel_heat_short, Tone.WARM,
             Spec.level(Hvac.STEERING_WHEEL_HEAT, Gib.AREA_GLOBAL, Hvac.STEERING_HEAT_LEVELS)
                     .icons(R.drawable.ic_fn_wheel_heat_0, R.drawable.ic_fn_wheel_heat_1,
@@ -119,8 +122,11 @@ enum ClimateFunction {
             Spec.toggle(Hvac.WINDSCREEN_SERVICE_POSITION, Hvac.ZONE_DRIVER, 1, 0).body()
                     .icon(R.drawable.ic_fn_wipers)),
     TRACTION(R.string.fn_traction, R.string.fn_traction_short, Tone.NEUTRAL,
-            Spec.toggle(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 0, 1).body()
+            Spec.toggle(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 1, 0).body()
                     .icon(R.drawable.ic_fn_antibuks)),
+    START_STOP(R.string.fn_start_stop, R.string.fn_start_stop, Tone.NEUTRAL,
+            Spec.toggle(Hvac.ENGINE_STOP_START, Gib.AREA_GLOBAL, 1, 0).body()
+                    .icon(R.drawable.ic_fn_start_stop)),
     AUTO_HOLD(R.string.fn_auto_hold, R.string.fn_auto_hold, Tone.NEUTRAL,
             Spec.toggle(Hvac.AUTO_HOLD, Gib.AREA_GLOBAL, 1, 0).body()
                     .icon(R.drawable.ic_fn_auto_hold)),

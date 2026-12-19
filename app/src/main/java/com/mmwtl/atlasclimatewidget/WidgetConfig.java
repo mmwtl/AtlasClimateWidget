@@ -186,6 +186,7 @@ final class WidgetConfig {
     static final List<ClimateFunction> DEFAULT_OFF_TARGETS = Arrays.asList(
             ClimateFunction.WINDSHIELD_HEAT,
             ClimateFunction.REAR_DEFROST,
+            ClimateFunction.MIRROR_DEFROST,
             ClimateFunction.WHEEL_HEAT,
             ClimateFunction.DRIVER_HEAT,
             ClimateFunction.PASSENGER_HEAT,

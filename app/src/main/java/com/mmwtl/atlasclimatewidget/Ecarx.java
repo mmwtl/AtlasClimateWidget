@@ -87,8 +87,6 @@ final class Ecarx implements CarLink {
     private Integer sunshadeArea;
     private Boolean tailgateState;
     private Boolean blower;
-    private Boolean mirrorDefrost;
-    private Runnable pendingMirror;
     /** The tailgate's last direction, 1 up and 2 down: a half-open stop reverses it. */
     private int tailgateMove;
 
@@ -166,7 +164,7 @@ final class Ecarx implements CarLink {
         if (!ensure()) {
             return;
         }
-        if (id == Hvac.AUTO_HOLD && !autoHoldAvailable()) {
+        if (!available(id)) {
             sink.onProperty(id, area, -1d);
             return;
         }
@@ -245,15 +243,21 @@ final class Ecarx implements CarLink {
         }
     }
 
-    private boolean autoHoldAvailable() {
+    private boolean available(int id) {
+        if (id == Hvac.MIRROR_DEFROST) {
+            return Boolean.TRUE.equals(supported(id));
+        }
+        if (id != Hvac.AUTO_HOLD && id != Hvac.ENGINE_STOP_START) {
+            return true;
+        }
         Object status = isFunctionSupported == null ? null
-                : call(isFunctionSupported, functions, Hvac.AUTO_HOLD);
+                : call(isFunctionSupported, functions, id);
         return status instanceof Enum<?> && "active".equals(((Enum<?>) status).name());
     }
 
     @Override
     public void setInt(int id, int area, int value) {
-        if (!ensure() || (id == Hvac.AUTO_HOLD && !autoHoldAvailable())) {
+        if (!ensure() || !available(id)) {
             return;
         }
         if (id == Hvac.DOOR && area == Hvac.ZONE_TRUNK
@@ -268,31 +272,6 @@ final class Ecarx implements CarLink {
             value = command;
         }
         write(false, id, area, value);
-        if (id == Hvac.DEFROST_REAR && area == Gib.AREA_GLOBAL && functions != null) {
-            setMirrorDefrost(value);
-        }
-    }
-
-    private void setMirrorDefrost(int value) {
-        cancelPendingMirror();
-        if (hasMirrorDefrost()) {
-            write(false, Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, value);
-        } else if (!warmedUp()) {
-            pendingMirror = () -> {
-                pendingMirror = null;
-                if (hasMirrorDefrost()) {
-                    write(false, Hvac.MIRROR_DEFROST, Gib.AREA_GLOBAL, value);
-                }
-            };
-            worker.postDelayed(pendingMirror, warmupDelay());
-        }
-    }
-
-    private void cancelPendingMirror() {
-        if (pendingMirror != null) {
-            worker.removeCallbacks(pendingMirror);
-            pendingMirror = null;
-        }
     }
 
     @Override
@@ -308,7 +287,7 @@ final class Ecarx implements CarLink {
      * the connection.
      */
     private void write(boolean isFloat, int id, int area, Number value) {
-        int attempts = id == Hvac.AUTO_HOLD ? 1 : 2;
+        int attempts = Hvac.requiresBinaryState(id) ? 1 : 2;
         for (int attempt = 0; attempt < attempts; attempt++) {
             if (attempt > 0 && !ensure()) {
                 return;
@@ -366,8 +345,6 @@ final class Ecarx implements CarLink {
         sunshadeArea = null;
         tailgateState = null;
         blower = null;
-        mirrorDefrost = null;
-        cancelPendingMirror();
     }
 
     private boolean warmedUp() {
@@ -435,20 +412,6 @@ final class Ecarx implements CarLink {
                     + Hvac.WINDSHIELD_HEAT_2026 + " supported");
         }
         return id;
-    }
-
-    private boolean hasMirrorDefrost() {
-        if (mirrorDefrost == null && functions != null) {
-            Boolean supported = supported(Hvac.MIRROR_DEFROST);
-            if (Boolean.TRUE.equals(supported)) {
-                mirrorDefrost = Boolean.TRUE;
-                AppLog.info("ECarX mirror defrost: " + Hvac.MIRROR_DEFROST);
-            } else if (Boolean.FALSE.equals(supported) && warmedUp()) {
-                mirrorDefrost = Boolean.FALSE;
-                AppLog.info("ECarX mirror defrost unsupported");
-            }
-        }
-        return Boolean.TRUE.equals(mirrorDefrost);
     }
 
     private int resolve(int id, int actual) {

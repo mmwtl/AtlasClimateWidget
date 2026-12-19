@@ -84,8 +84,14 @@ final class Hvac {
     static final int WINDSCREEN_SERVICE_POSITION = 537657600;
     /** ESC sport mode: 0 keeps traction control («антибукс») on, 1 switches it off. */
     static final int ESC_SPORT_MODE = 537002752;
+    static final int ENGINE_STOP_START = 537002240;
     static final int AUTO_HOLD = 537265152;
     static final int EXTERIOR_LIGHT = 537136640;
+
+    static boolean requiresBinaryState(int id) {
+        return id == AUTO_HOLD || id == ENGINE_STOP_START || id == MIRROR_DEFROST
+                || id == ESC_SPORT_MODE;
+    }
 
     /**
      * Whether every zone of the property holds its own value, so a zoned read never falls back

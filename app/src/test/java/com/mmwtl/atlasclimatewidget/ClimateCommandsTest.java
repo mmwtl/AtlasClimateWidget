@@ -166,14 +166,23 @@ public final class ClimateCommandsTest {
         }
     }
 
-    @Test public void tractionControlIsOnWhileEscSportIsOff() {
-        ClimateStore store = store(0);
-        store.putProperty(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 0, 0);
-        ClimateState state = store.snapshot(0);
-        assertTrue(ClimateCommands.tileState(ClimateFunction.TRACTION, state,
-                CarModel.ATLAS).active);
-        assertEquals(1, (int) ClimateCommands.press(ClimateFunction.TRACTION, state,
-                CarModel.ATLAS, false).get(0).value);
+    @Test public void binaryTilesFollowTheirOwnPropertyAndIgnoreFailedReads() {
+        for (ClimateFunction tile : new ClimateFunction[]{ClimateFunction.TRACTION,
+                ClimateFunction.START_STOP, ClimateFunction.MIRROR_DEFROST}) {
+            ClimateStore store = store(0);
+            int id = tile.propertyId(CarModel.ATLAS);
+            for (int value : new int[]{0, 1}) {
+                store.putProperty(id, Gib.AREA_GLOBAL, value, 0);
+                ClimateState state = store.snapshot(0);
+                assertEquals(value == 1, ClimateCommands.tileState(tile, state, CarModel.ATLAS).active);
+                ClimateCommands.Command command = ClimateCommands.press(tile, state,
+                        CarModel.ATLAS, false).get(0);
+                assertEquals(id, command.id);
+                assertEquals(1 - value, (int) command.value);
+            }
+            store.putProperty(id, Gib.AREA_GLOBAL, -1, 0);
+            assertTrue(ClimateCommands.press(tile, store.snapshot(0), CarModel.ATLAS, false).isEmpty());
+        }
     }
 
     @Test public void trunkOpensInItsZone() {
@@ -765,7 +774,7 @@ public final class ClimateCommandsTest {
         body.putProperty(Hvac.DOOR, Hvac.ZONE_TRUNK, 1, 0);
         body.putProperty(Hvac.FOLD_REAR_MIRROR, Gib.AREA_GLOBAL, 1, 0);
         body.putProperty(Hvac.WINDSCREEN_SERVICE_POSITION, Hvac.ZONE_DRIVER, 1, 0);
-        body.putProperty(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 0, 0);
+        body.putProperty(Hvac.ESC_SPORT_MODE, Gib.AREA_GLOBAL, 1, 0);
         ClimateState active = body.snapshot(0);
         assertEquals(0d, ClimateCommands.switchOff(ClimateFunction.TRUNK, active,
                 CarModel.ATLAS).get(0).value, 0d);
@@ -773,7 +782,7 @@ public final class ClimateCommandsTest {
                 CarModel.ATLAS).get(0).value, 0d);
         assertEquals(0d, ClimateCommands.switchOff(ClimateFunction.WIPERS, active,
                 CarModel.ATLAS).get(0).value, 0d);
-        assertEquals(1d, ClimateCommands.switchOff(ClimateFunction.TRACTION, active,
+        assertEquals(0d, ClimateCommands.switchOff(ClimateFunction.TRACTION, active,
                 CarModel.ATLAS).get(0).value, 0d);
     }
 
