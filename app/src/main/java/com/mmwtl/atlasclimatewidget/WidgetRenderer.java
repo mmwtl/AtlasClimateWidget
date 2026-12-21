@@ -359,7 +359,9 @@ final class WidgetRenderer {
         // A standalone card can use the space added above and below the row during fill.
         float room = strip.firstInCard && strip.lastInCard
                 ? Math.max(height, strip.height - 2f * plan.padding) : height;
-        float carWidth = WidgetGeometry.headerCarWidthPx(columns, room, model.headerAspect, widest);
+        // Prefer a longer gauge without shrinking the readings on narrow cards.
+        float preferred = config.headerFuelBar ? Math.max(widest, 160f * unit) : widest;
+        float carWidth = WidgetGeometry.headerCarWidthPx(columns, room, model.headerAspect, preferred);
         unit *= Math.min(1f, (columns - carWidth) / widest);
         float carHeight = carWidth / model.headerAspect;
         float left = plan.width - side - carWidth;
