@@ -66,6 +66,7 @@ public final class WidgetConfigTest {
         config.headerAlign = WidgetConfig.HeaderAlign.RIGHT;
         config.headerCar = true;
         config.headerCarOpacityPercent = 70;
+        config.headerValuesRight = true;
         config.headerFuelBar = true;
         config.headerFuelBarThemed = false;
         config.headerFuelFree = true;
@@ -127,6 +128,8 @@ public final class WidgetConfigTest {
         assertTrue(WidgetConfig.fromJson("{\"headerCar\":\"LEFT\"}").headerCar);
         assertTrue(WidgetConfig.fromJson("{\"headerCarImage\":\"PREFACE\"}").headerCar);
         assertFalse(WidgetConfig.fromJson("{\"headerCarImage\":\"NONE\"}").headerCar);
+        assertTrue(copy.headerValuesRight);
+        assertFalse(WidgetConfig.fromJson("{}").headerValuesRight);
         assertTrue(copy.headerFuelBar);
         assertFalse(copy.headerFuelBarThemed);
         assertTrue(WidgetConfig.fromJson("{}").headerFuelBarThemed);

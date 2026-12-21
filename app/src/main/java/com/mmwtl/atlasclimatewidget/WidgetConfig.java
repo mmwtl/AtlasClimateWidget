@@ -249,6 +249,7 @@ final class WidgetConfig {
     int headerCarOpacityPercent = HEADER_CAR_OPACITY_DEFAULT;
     boolean headerCabin = true;
     boolean headerOutside = true;
+    boolean headerValuesRight;
     boolean headerFuelBar;
     boolean headerFuelBarThemed = true;
     boolean headerFuel;
@@ -735,6 +736,7 @@ final class WidgetConfig {
             json.put("headerCarOpacityPercent", headerCarOpacityPercent);
             json.put("headerCabin", headerCabin);
             json.put("headerOutside", headerOutside);
+            json.put("headerValuesRight", headerValuesRight);
             json.put("headerFuelBar", headerFuelBar);
             json.put("headerFuelBarThemed", headerFuelBarThemed);
             json.put("headerFuel", headerFuel);
@@ -856,6 +858,7 @@ final class WidgetConfig {
         boolean temperatures = json.optBoolean("headerTemperatures", true);
         config.headerCabin = json.optBoolean("headerCabin", temperatures);
         config.headerOutside = json.optBoolean("headerOutside", temperatures);
+        config.headerValuesRight = json.optBoolean("headerValuesRight", false);
         config.headerFuelBar = json.optBoolean("headerFuelBar", false);
         config.headerFuelBarThemed = json.optBoolean("headerFuelBarThemed", true);
         config.headerFuel = json.optBoolean("headerFuel", config.headerFuel);

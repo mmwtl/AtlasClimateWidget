@@ -121,6 +121,7 @@
     <string name="info_fuel_percent" formatted="false">Топливо в баке, %</string>
     <string name="info_fuel_free">Свободный объём бака, л</string>
     <string name="info_range">Запас хода, км</string>
+    <string name="header_values_right">Значения по правому краю</string>
     <string name="header_car_title">Изображение автомобиля</string>
     <string name="header_car_color">Цвет кузова</string>
     <string name="header_car_opacity">Прозрачность автомобиля</string>

@@ -386,7 +386,8 @@ final class WidgetRenderer {
         float size = 14f * unit;
         for (String[] part : parts) {
             textPaint.setTextSize(size);
-            drawLabelValue(canvas, part[0], part[1], side, y - textPaint.ascent(), size);
+            drawLabelValue(canvas, part[0], part[1], side, y - textPaint.ascent(), size,
+                    config.headerValuesRight ? columns - carWidth : 0f);
             y += (WidgetGeometry.HEADER_STACK_LINE_DP + WidgetGeometry.HEADER_STACK_GAP_DP) * unit;
         }
         if (status != null) {
@@ -453,7 +454,7 @@ final class WidgetRenderer {
                 x = drawSeparator(canvas, separator, x, baseline, size);
             }
             x = drawLabelValue(canvas, parts.get(index)[0], parts.get(index)[1], x,
-                    baseline, size);
+                    baseline, size, 0f);
         }
         if (status != null) {
             x = drawSeparator(canvas, separator, x, baseline, size);
@@ -521,17 +522,20 @@ final class WidgetRenderer {
     }
 
     private float drawLabelValue(Canvas canvas, String label, String value, float x,
-            float baseline, float size) {
+            float baseline, float size, float columnWidth) {
         textPaint.setTextSize(size);
         textPaint.setTypeface(Typeface.DEFAULT);
         textPaint.setColor(theme.textSecondary);
-        String prefix = label + " ";
-        canvas.drawText(prefix, x, baseline, textPaint);
-        x += textPaint.measureText(prefix);
+        canvas.drawText(label, x, baseline, textPaint);
+        float valueX = columnWidth > 0f ? x + columnWidth : x + textPaint.measureText(label + " ");
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setColor(theme.text);
-        canvas.drawText(value, x, baseline, textPaint);
-        return x + textPaint.measureText(value);
+        float valueWidth = textPaint.measureText(value);
+        if (columnWidth > 0f) {
+            valueX -= valueWidth;
+        }
+        canvas.drawText(value, valueX, baseline, textPaint);
+        return valueX + valueWidth;
     }
 
     private void drawTemperature(Canvas canvas, WidgetGeometry.Strip strip) {

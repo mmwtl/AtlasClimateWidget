@@ -2130,6 +2130,8 @@ public final class MainActivity extends ScaledActivity {
                     });
                     options.addView(headerCar);
                     if (config.headerShowsCar()) {
+                        options.addView(configSwitch(R.string.header_values_right,
+                                config.headerValuesRight, value -> config.headerValuesRight = value));
                         addCarColors(options);
                         addSlider(options, getString(R.string.header_car_opacity),
                                 WidgetConfig.HEADER_CAR_OPACITY_MIN,
