@@ -49,6 +49,7 @@ public final class WidgetConfigTest {
         config.headerCar = true;
         config.headerCarSizePercent = 120;
         config.headerCarOpacityPercent = 70;
+        config.headerFuelBar = true;
         config.headerFuelFree = true;
         config.headerFuelPercent = true;
         config.headerRange = true;
@@ -109,6 +110,8 @@ public final class WidgetConfigTest {
         assertTrue(WidgetConfig.fromJson("{\"headerCar\":\"LEFT\"}").headerCar);
         assertTrue(WidgetConfig.fromJson("{\"headerCarImage\":\"PREFACE\"}").headerCar);
         assertFalse(WidgetConfig.fromJson("{\"headerCarImage\":\"NONE\"}").headerCar);
+        assertTrue(copy.headerFuelBar);
+        assertFalse(WidgetConfig.fromJson("{}").headerFuelBar);
         assertTrue(copy.headerFuelFree);
         assertFalse(copy.headerFuel);
         assertTrue(copy.headerFuelPercent);

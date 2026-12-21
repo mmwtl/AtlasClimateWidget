@@ -110,6 +110,7 @@
     <string name="temp_zones_sync">По SYNC</string>
     <string name="info_cabin">Температура в салоне</string>
     <string name="info_outside">Температура на улице</string>
+    <string name="info_fuel_bar">Шкала топлива в стиле EV</string>
     <string name="info_fuel">Топливо в баке, л</string>
     <string name="info_fuel_percent" formatted="false">Топливо в баке, %</string>
     <string name="info_fuel_free">Свободный объём бака, л</string>

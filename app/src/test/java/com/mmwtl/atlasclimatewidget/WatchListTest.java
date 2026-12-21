@@ -45,6 +45,10 @@ public final class WatchListTest {
         WidgetConfig config = new WidgetConfig();
         WatchList watch = WatchList.of(Collections.singletonList(config), CarModel.ATLAS);
         assertFalse(watch.sensors.contains(Hvac.SENSOR_FUEL_PERCENTAGE));
+        config.headerFuelBar = true;
+        watch = WatchList.of(Collections.singletonList(config), CarModel.ATLAS);
+        assertTrue(watch.sensors.contains(Hvac.SENSOR_FUEL_PERCENTAGE));
+        config.headerFuelBar = false;
         config.headerFuelFree = true;
         watch = WatchList.of(Collections.singletonList(config), CarModel.ATLAS);
         assertTrue(watch.sensors.contains(Hvac.SENSOR_FUEL_PERCENTAGE));

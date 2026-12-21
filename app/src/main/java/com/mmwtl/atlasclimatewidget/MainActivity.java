@@ -2080,6 +2080,8 @@ public final class MainActivity extends ScaledActivity {
                             value -> config.headerCabin = value, config::hasInfoParts));
                     options.addView(partSwitch(R.string.info_outside, config.headerOutside,
                             value -> config.headerOutside = value, config::hasInfoParts));
+                    options.addView(partSwitch(R.string.info_fuel_bar, config.headerFuelBar,
+                            value -> config.headerFuelBar = value, config::hasInfoParts));
                     options.addView(partSwitch(R.string.info_fuel, config.headerFuel,
                             value -> config.headerFuel = value, config::hasInfoParts));
                     options.addView(partSwitch(R.string.info_fuel_percent,

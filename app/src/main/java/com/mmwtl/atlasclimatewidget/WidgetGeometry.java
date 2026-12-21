@@ -13,6 +13,7 @@ import java.util.List;
  */
 final class WidgetGeometry {
     static final int DEFAULT_WIDTH_DP = 640;
+    static final float FUEL_BAR_DP = 46f;
     /** Single-line sensor strip without a car. */
     static final float HEADER_HEIGHT_DP = 20f;
     /**
@@ -287,20 +288,21 @@ final class WidgetGeometry {
         return carWidth > 0f ? carWidth / headerCarAspect(config) : 0f;
     }
 
+    static float headerStackHeightDp(WidgetConfig config, int rows) {
+        return HEADER_TITLE_DP + HEADER_TITLE_GAP_DP + (config.headerFuelBar ? FUEL_BAR_DP : 0f)
+                + rows * HEADER_STACK_LINE_DP + Math.max(0, rows - 1) * HEADER_STACK_GAP_DP;
+    }
+
     /** Pixel height of the INFO strip: side car card, or a single sensor line. */
     static float headerContentHeightPx(WidgetConfig config, float contentWidthPx,
             float density) {
+        float gauge = config.headerFuelBar ? FUEL_BAR_DP * density : 0f;
         if (!config.headerShowsCar()) {
-            return HEADER_HEIGHT_DP * density;
+            return gauge + (config.headerMetricCount() > 0 ? HEADER_HEIGHT_DP * density : 0f);
         }
         float inset = 2f * HEADER_EDGE_INSET_DP * density;
         float car = headerCarHeightPx(config, Math.max(0f, contentWidthPx - inset));
-        int metrics = config.headerMetricCount();
-        float text = HEADER_TITLE_DP * density + HEADER_TITLE_GAP_DP * density;
-        if (metrics > 0) {
-            text += metrics * HEADER_STACK_LINE_DP * density
-                    + Math.max(0, metrics - 1) * HEADER_STACK_GAP_DP * density;
-        }
+        float text = headerStackHeightDp(config, config.headerMetricCount()) * density;
         // Size the strip to the silhouette itself — no extra vertical slack.
         return Math.max(HEADER_CAR_MIN_DP * density, Math.max(car, text));
     }

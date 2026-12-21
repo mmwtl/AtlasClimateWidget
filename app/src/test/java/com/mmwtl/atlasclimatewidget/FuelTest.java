@@ -6,6 +6,14 @@ import static org.junit.Assert.assertNull;
 import org.junit.Test;
 
 public final class FuelTest {
+    @Test public void gaugeClampsPercentAndDistinguishesMissingDataFromEmpty() {
+        assertNull(Fuel.level(null));
+        assertNull(Fuel.level(Double.NaN));
+        assertEquals(0f, Fuel.level(-1d), 0f);
+        assertEquals(0.565f, Fuel.level(56.5d), 0.0001f);
+        assertEquals(1f, Fuel.level(101d), 0f);
+    }
+
     @Test public void defaultFormulaGivesFiftyFourLiterTank() {
         assertEquals(54, Fuel.CAPACITY_LITERS);
         Fuel full = Fuel.of(100d);
