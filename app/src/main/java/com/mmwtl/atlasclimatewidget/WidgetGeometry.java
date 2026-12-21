@@ -13,7 +13,7 @@ import java.util.List;
  */
 final class WidgetGeometry {
     static final int DEFAULT_WIDTH_DP = 640;
-    static final float FUEL_BAR_DP = 46f;
+    static final float FUEL_BAR_DP = 38f;
     /** Single-line sensor strip without a car. */
     static final float HEADER_HEIGHT_DP = 20f;
     /**

@@ -294,21 +294,19 @@ final class WidgetRenderer {
                 : fuelValue(sensor, Fuel.of(sensor, config.fuelMultiplier, config.fuelOffset));
         String label = status != null ? status : context.getString(R.string.header_fuel);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        textPaint.setTextSize(21f * dp);
+        textPaint.setTextSize(14f * dp);
         float valueWidth = textPaint.measureText(value);
         textPaint.setTypeface(Typeface.DEFAULT);
-        textPaint.setTextSize(14f * dp);
         float scale = Math.min(1f, width / (valueWidth + 12f * dp + textPaint.measureText(label)));
-        float baseline = y + 20f * dp;
+        float baseline = y + 14f * dp;
         textPaint.setTextSize(14f * dp * scale);
         textPaint.setColor(theme.textSecondary);
         canvas.drawText(label, x, baseline, textPaint);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
-        textPaint.setTextSize(21f * dp * scale);
         textPaint.setColor(theme.text);
         canvas.drawText(value, x + width - textPaint.measureText(value), baseline, textPaint);
 
-        float top = y + 27f * dp;
+        float top = y + 21f * dp;
         float bottom = top + 10f * dp;
         float gap = Math.min(2f * dp, width / 50f);
         float radius = Math.min(2.5f * dp, width / 60f);
@@ -418,8 +416,6 @@ final class WidgetRenderer {
         canvas.drawText(title, textLeft, y - titleFm.ascent, textPaint);
         y += (WidgetGeometry.HEADER_TITLE_DP + WidgetGeometry.HEADER_TITLE_GAP_DP) * unit;
         if (config.headerFuelBar) {
-            drawFuelBar(canvas, textLeft, y, textWidth, unit, null);
-            y += WidgetGeometry.FUEL_BAR_DP * unit;
             for (String[] part : parts) {
                 float width = labelValueWidth(part[0], part[1], lineSize);
                 if (width > textWidth) {
@@ -443,6 +439,10 @@ final class WidgetRenderer {
                 textPaint.setTextSize(lineSize * textWidth / textPaint.measureText(status));
             }
             canvas.drawText(status, textLeft, y - fm.ascent, textPaint);
+            y += row + stackGap;
+        }
+        if (config.headerFuelBar) {
+            drawFuelBar(canvas, textLeft, y, textWidth, unit, null);
         }
     }
 
@@ -548,16 +548,14 @@ final class WidgetRenderer {
         float height = strip.contentHeight;
         float side = plan.padding;
         float available = plan.width - 2f * side;
-        float offset = 0f;
         if (config.headerFuelBar) {
             float unit = Math.min(dp, height / (WidgetGeometry.FUEL_BAR_DP
                     + (parts.isEmpty() ? 0f : WidgetGeometry.HEADER_HEIGHT_DP)));
-            drawFuelBar(canvas, side, 0f, available, unit, parts.isEmpty() ? status : null);
+            height -= WidgetGeometry.FUEL_BAR_DP * unit;
+            drawFuelBar(canvas, side, height, available, unit, parts.isEmpty() ? status : null);
             if (parts.isEmpty()) {
                 return;
             }
-            offset = WidgetGeometry.FUEL_BAR_DP * unit;
-            height -= offset;
         }
         float size = Math.min(14f * dp, height * 0.72f);
         String separator = "•";
@@ -568,7 +566,7 @@ final class WidgetRenderer {
         }
         textPaint.setTextSize(size);
         Paint.FontMetrics fm = textPaint.getFontMetrics();
-        float baseline = offset + (height - fm.ascent - fm.descent) / 2f;
+        float baseline = (height - fm.ascent - fm.descent) / 2f;
         float free = available - width;
         float x = side;
         if (config.headerAlign == WidgetConfig.HeaderAlign.CENTER) {
