@@ -308,16 +308,11 @@ final class WidgetRenderer {
 
         float top = y + 21f * dp;
         float bottom = top + 10f * dp;
-        float gap = Math.min(2f * dp, width / 50f);
-        float radius = Math.min(2.5f * dp, width / 60f);
+        float radius = (bottom - top) / 2f;
         paint.setStyle(Paint.Style.FILL);
         paint.setShader(null);
         paint.setColor(withAlpha(theme.text, level == null ? 32 : 45));
-        for (int i = 0; i < 10; i++) {
-            float left = x + i * (width + gap) / 10f;
-            float right = x + (i + 1) * (width + gap) / 10f - gap;
-            canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
-        }
+        canvas.drawRoundRect(x, top, x + width, bottom, radius, radius, paint);
         if (level == null || level <= 0f) {
             return;
         }
@@ -325,11 +320,7 @@ final class WidgetRenderer {
         paint.setShader(new LinearGradient(x, top, x + width * level, top,
                 theme.night ? 0xff11b981 : 0xff00865f,
                 theme.night ? 0xff83f59c : 0xff38bd61, Shader.TileMode.CLAMP));
-        for (int i = 0; i < 10 && i < level * 10f; i++) {
-            float left = x + i * (width + gap) / 10f;
-            float right = left + (width - 9f * gap) / 10f * Math.min(1f, level * 10f - i);
-            canvas.drawRoundRect(left, top, right, bottom, radius, radius, paint);
-        }
+        canvas.drawRoundRect(x, top, x + width * level, bottom, radius, radius, paint);
         paint.setShader(null);
     }
 
