@@ -7,6 +7,21 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public final class WidgetGeometryTest {
+    @Test public void fuelBarOwnsItsValueAndLeavesRoomForOtherSensors() {
+        WidgetConfig config = new WidgetConfig();
+        config.headerCabin = config.headerOutside = false;
+        config.headerFuelBar = config.headerFuelPercent = true;
+        assertTrue(config.hasInfoParts());
+        assertEquals(0, config.headerMetricCount());
+        assertEquals(WidgetGeometry.FUEL_BAR_DP,
+                WidgetGeometry.headerContentHeightPx(config, 320f, 1f), 0.01f);
+        config.headerOutside = true;
+        assertEquals(WidgetGeometry.FUEL_BAR_DP + WidgetGeometry.HEADER_HEIGHT_DP,
+                WidgetGeometry.headerContentHeightPx(config, 320f, 1f), 0.01f);
+        config.headerCar = true;
+        assertEquals(1, config.headerMetricCount());
+    }
+
     @Test public void stripsCoverEachCardExactly() {
         WidgetConfig config = new WidgetConfig();
         WidgetGeometry.Plan plan = WidgetGeometry.plan(config, 640f, 0f, 1f, 25);

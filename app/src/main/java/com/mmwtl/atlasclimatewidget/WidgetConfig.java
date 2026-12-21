@@ -249,6 +249,8 @@ final class WidgetConfig {
     int headerCarOpacityPercent = HEADER_CAR_OPACITY_DEFAULT;
     boolean headerCabin = true;
     boolean headerOutside = true;
+    boolean headerFuelBar;
+    boolean headerFuelBarThemed = true;
     boolean headerFuel;
     boolean headerFuelPercent;
     boolean headerFuelFree;
@@ -269,7 +271,7 @@ final class WidgetConfig {
             count++;
         }
         if (headerShowsFuel()) {
-            if (headerFuel || headerFuelPercent) {
+            if (!headerFuelBar && (headerFuel || headerFuelPercent)) {
                 count++;
             }
             if (headerFuelFree) {
@@ -343,7 +345,7 @@ final class WidgetConfig {
     }
 
     boolean headerShowsFuel() {
-        return headerFuel || headerFuelPercent || headerFuelFree;
+        return headerFuelBar || headerFuel || headerFuelPercent || headerFuelFree;
     }
 
     /** Enabled tiles in display order. */
@@ -733,6 +735,8 @@ final class WidgetConfig {
             json.put("headerCarOpacityPercent", headerCarOpacityPercent);
             json.put("headerCabin", headerCabin);
             json.put("headerOutside", headerOutside);
+            json.put("headerFuelBar", headerFuelBar);
+            json.put("headerFuelBarThemed", headerFuelBarThemed);
             json.put("headerFuel", headerFuel);
             json.put("headerFuelPercent", headerFuelPercent);
             json.put("headerFuelFree", headerFuelFree);
@@ -852,6 +856,8 @@ final class WidgetConfig {
         boolean temperatures = json.optBoolean("headerTemperatures", true);
         config.headerCabin = json.optBoolean("headerCabin", temperatures);
         config.headerOutside = json.optBoolean("headerOutside", temperatures);
+        config.headerFuelBar = json.optBoolean("headerFuelBar", false);
+        config.headerFuelBarThemed = json.optBoolean("headerFuelBarThemed", true);
         config.headerFuel = json.optBoolean("headerFuel", config.headerFuel);
         config.headerFuelPercent = json.optBoolean("headerFuelPercent", config.headerFuelPercent);
         config.headerFuelFree = json.optBoolean("headerFuelFree", config.headerFuelFree);

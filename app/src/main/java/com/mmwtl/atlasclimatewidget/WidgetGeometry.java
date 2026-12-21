@@ -13,6 +13,7 @@ import java.util.List;
  */
 final class WidgetGeometry {
     static final int DEFAULT_WIDTH_DP = 640;
+    static final float FUEL_BAR_DP = 38f;
     /** Single-line sensor strip without a car. */
     static final float HEADER_HEIGHT_DP = 20f;
     /** Natural row height stays stable when readings change. Rendering uses the actual text. */
@@ -271,13 +272,14 @@ final class WidgetGeometry {
     /** Pixel height of the INFO strip: side car card, or a single sensor line. */
     static float headerContentHeightPx(WidgetConfig config, float contentWidthPx,
             float density) {
+        float gauge = config.headerFuelBar ? FUEL_BAR_DP * density : 0f;
         if (!config.headerShowsCar()) {
-            return HEADER_HEIGHT_DP * density;
+            return gauge + (config.headerMetricCount() > 0 ? HEADER_HEIGHT_DP * density : 0f);
         }
         float inset = 2f * HEADER_EDGE_INSET_DP * density;
         float car = (contentWidthPx - inset) * HEADER_NATURAL_CAR_FRACTION / config.headerCarAspect;
         // Reserve a status row so disconnecting never moves the controls below the card.
-        float text = headerTextHeightDp(config.headerMetricCount() + 1) * density;
+        float text = gauge + headerTextHeightDp(config.headerMetricCount() + 1) * density;
         return Math.max(HEADER_CAR_MIN_DP * density, Math.max(car, text));
     }
 

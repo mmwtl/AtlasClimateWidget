@@ -69,6 +69,14 @@ final class Fuel {
         return text.replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
+    /** Sensor percentage, independent of the configurable conversion to litres. */
+    static Float level(Double sensorValue) {
+        if (sensorValue == null || !Double.isFinite(sensorValue)) {
+            return null;
+        }
+        return Math.max(API_MIN, Math.min(API_MAX, sensorValue.floatValue())) / API_MAX;
+    }
+
     /** The sensor value itself, in whole percent; {@code null} without a fresh reading. */
     static String percentText(Double sensorValue) {
         if (sensorValue == null || !Double.isFinite(sensorValue)) {

@@ -252,18 +252,9 @@ final class WidgetRenderer {
         if (config.headerShowsFuel()) {
             Double sensor = state.sensor(Hvac.SENSOR_FUEL_PERCENTAGE);
             Fuel fuel = Fuel.of(sensor, config.fuelMultiplier, config.fuelOffset);
-            String percent = Fuel.percentText(sensor);
-            String value = null;
-            if (config.headerFuel) {
-                value = liters(fuel == null ? null : fuel.litersText());
-                if (config.headerFuelPercent && percent != null) {
-                    value = context.getString(R.string.header_liters_percent, value, percent);
-                }
-            } else if (config.headerFuelPercent) {
-                value = percent == null ? "—" : percent;
-            }
-            if (value != null) {
-                parts.add(new String[] {context.getString(R.string.header_fuel), value});
+            if (!config.headerFuelBar && (config.headerFuel || config.headerFuelPercent)) {
+                parts.add(new String[] {context.getString(R.string.header_fuel),
+                        fuelValue(sensor, fuel)});
             }
             if (config.headerFuelFree) {
                 parts.add(new String[] {context.getString(R.string.header_fuel_free),
@@ -275,6 +266,61 @@ final class WidgetRenderer {
                     kilometers(state.sensor(Hvac.SENSOR_RANGE_FUEL))});
         }
         return parts;
+    }
+
+    private String fuelValue(Double sensor, Fuel fuel) {
+        String percent = Fuel.percentText(sensor);
+        if (!config.headerFuel) {
+            return percent == null ? "—" : percent;
+        }
+        String value = liters(fuel == null ? null : fuel.litersText());
+        return config.headerFuelPercent && percent != null
+                ? context.getString(R.string.header_liters_percent, value, percent) : value;
+    }
+
+    private void drawFuelBar(Canvas canvas, float x, float y, float width, float dp,
+            String status) {
+        if (width <= 0f) {
+            return;
+        }
+        Double sensor = state.sensor(Hvac.SENSOR_FUEL_PERCENTAGE);
+        Float level = Fuel.level(sensor);
+        String value = !config.headerFuel && !config.headerFuelPercent && level != null ? ""
+                : fuelValue(sensor, Fuel.of(sensor, config.fuelMultiplier, config.fuelOffset));
+        String label = status != null ? status : context.getString(R.string.header_fuel);
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        textPaint.setTextSize(14f * dp);
+        float valueWidth = textPaint.measureText(value);
+        textPaint.setTypeface(Typeface.DEFAULT);
+        float scale = Math.min(1f, width / (valueWidth + 12f * dp + textPaint.measureText(label)));
+        float baseline = y + 14f * dp;
+        textPaint.setTextSize(14f * dp * scale);
+        textPaint.setColor(theme.textSecondary);
+        canvas.drawText(label, x, baseline, textPaint);
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        textPaint.setColor(theme.text);
+        canvas.drawText(value, x + width - textPaint.measureText(value), baseline, textPaint);
+
+        float top = y + 21f * dp;
+        float bottom = top + 10f * dp;
+        float radius = (bottom - top) / 2f;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(null);
+        paint.setColor(withAlpha(theme.text, level == null ? 32 : 45));
+        canvas.drawRoundRect(x, top, x + width, bottom, radius, radius, paint);
+        if (level == null || level <= 0f) {
+            return;
+        }
+        if (config.headerFuelBarThemed) {
+            paint.setColor(theme.accent);
+        } else {
+            paint.setColor(Color.WHITE);
+            paint.setShader(new LinearGradient(x, top, x + width * level, top,
+                    theme.night ? 0xff11b981 : 0xff00865f,
+                    theme.night ? 0xff83f59c : 0xff38bd61, Shader.TileMode.CLAMP));
+        }
+        canvas.drawRoundRect(x, top, x + width * level, bottom, radius, radius, paint);
+        paint.setShader(null);
     }
 
     /**
@@ -294,12 +340,16 @@ final class WidgetRenderer {
             return;
         }
         int rows = parts.size() + (status == null ? 0 : 1);
-        float block = WidgetGeometry.headerTextHeightDp(rows);
+        float block = WidgetGeometry.headerTextHeightDp(rows)
+                + (config.headerFuelBar ? WidgetGeometry.FUEL_BAR_DP : 0f);
         float unit = Math.min(dp, height / block);
         String title = context.getString(model.titleRes);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setTextSize(16f * unit);
         float widest = textPaint.measureText(title);
+        if (config.headerFuelBar) {
+            widest = Math.max(widest, 140f * unit);
+        }
         for (String[] part : parts) {
             widest = Math.max(widest, labelValueWidth(part[0], part[1], 14f * unit));
         }
@@ -342,6 +392,10 @@ final class WidgetRenderer {
         if (status != null) {
             statusWidth(status, size);
             canvas.drawText(status, side, y - textPaint.ascent(), textPaint);
+            y += (WidgetGeometry.HEADER_STACK_LINE_DP + WidgetGeometry.HEADER_STACK_GAP_DP) * unit;
+        }
+        if (config.headerFuelBar) {
+            drawFuelBar(canvas, side, y, columns - carWidth, unit, null);
         }
     }
 
@@ -370,6 +424,15 @@ final class WidgetRenderer {
         float height = strip.contentHeight;
         float side = plan.padding;
         float available = plan.width - 2f * side;
+        if (config.headerFuelBar) {
+            float unit = Math.min(dp, height / (WidgetGeometry.FUEL_BAR_DP
+                    + (parts.isEmpty() ? 0f : WidgetGeometry.HEADER_HEIGHT_DP)));
+            height -= WidgetGeometry.FUEL_BAR_DP * unit;
+            drawFuelBar(canvas, side, height, available, unit, parts.isEmpty() ? status : null);
+            if (parts.isEmpty()) {
+                return;
+            }
+        }
         float size = Math.min(14f * dp, height * 0.72f);
         String separator = "•";
         float width = headerWidth(parts, separator, status, size);
