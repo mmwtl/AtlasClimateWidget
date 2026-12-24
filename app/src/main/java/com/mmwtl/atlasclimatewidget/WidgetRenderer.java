@@ -32,8 +32,8 @@ final class WidgetRenderer {
     private static final float BAR_SPACING_RATIO = 5f / 86f;
     private static final float TOGGLE_WIDTH_RATIO = 36f / 86f;
     /** Large icon-only tiles drop the tile padding and toggle bar so icons fill their cell. */
-    private static final float LARGE_GLYPH_RATIO = 0.78f;
-    private static final float LARGE_LEVEL_GLYPH_RATIO = 0.72f;
+    private static final float LARGE_GLYPH_RATIO = 0.89f;
+    private static final float LARGE_LEVEL_GLYPH_RATIO = 0.80f;
     private static final float LARGE_GAP_RATIO = 0.055f;
     private static final float LARGE_BAR_HEIGHT_RATIO = 0.05f;
     private static final float UNKNOWN_ALPHA = 0.4f;
@@ -1560,6 +1560,17 @@ final class WidgetRenderer {
                 continue;
             }
             float left = plan.padding + column * cellWidth;
+            if (config.tileStyle == WidgetConfig.TileStyle.ICON_LARGE
+                    && column > 0 && row[column - 1] != null) {
+                float x = left - plan.gap / 2f;
+                float halfStroke = Math.max(1f, dp) / 2f;
+                float inset = strip.contentHeight * 0.21f;
+                paint.setShader(null);
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(withAlpha(theme.text, 48));
+                canvas.drawRect(x - halfStroke, inset, x + halfStroke,
+                        strip.contentHeight - inset, paint);
+            }
             rect.set(left, 0f, left + tileWidth, strip.contentHeight);
             ClimateCommands.TileState tile;
             if (function == ClimateFunction.ALL_OFF) {
