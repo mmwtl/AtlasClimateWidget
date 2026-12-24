@@ -95,6 +95,73 @@ public final class WidgetGeometryTest {
                 >= WidgetGeometry.headerTextHeightDp(6) * density);
     }
 
+    @Test public void sensorTextScaleResizesSingleLineAndVehicleCardHeight() {
+        WidgetConfig config = new WidgetConfig();
+        config.temperatureEnabled = config.fanEnabled = config.tilesEnabled = false;
+        config.scalePercent = 100;
+        assertEquals(WidgetGeometry.HEADER_HEIGHT_DP,
+                WidgetGeometry.headerContentHeightPx(config, 600f, 1f), 0.01f);
+
+        config.headerTextScalePercent = 150;
+        assertEquals(WidgetGeometry.HEADER_HEIGHT_DP * 1.5f,
+                WidgetGeometry.headerContentHeightPx(config, 600f, 1f), 0.01f);
+
+        config.headerFuelBar = true;
+        assertEquals((WidgetGeometry.HEADER_HEIGHT_DP + WidgetGeometry.FUEL_BAR_DP) * 1.5f,
+                WidgetGeometry.headerContentHeightPx(config, 600f, 1f), 0.01f);
+
+        config.headerCar = true;
+        config.headerFuel = config.headerFuelFree = config.headerRange = true;
+        float scaledCarHeight = WidgetGeometry.headerContentHeightPx(config, 400f, 1f);
+        config.headerTextScalePercent = 100;
+        float defaultCarHeight = WidgetGeometry.headerContentHeightPx(config, 400f, 1f);
+        assertTrue(scaledCarHeight > defaultCarHeight);
+    }
+
+    @Test public void enlargingSensorTextNeverCollapsesWidgetWidthInTightCell() {
+        WidgetConfig config = new WidgetConfig();
+        config.temperatureEnabled = false;
+        config.fanEnabled = false;
+        config.cardLayout = WidgetConfig.CardLayout.SINGLE;
+        config.headerCar = true;
+        config.headerFuelBar = true;
+        config.headerFuelFree = true;
+        config.headerRange = true;
+        config.tileStyle = WidgetConfig.TileStyle.ICON_LARGE;
+        WidgetGeometry.Plan atDefault = WidgetGeometry.plan(config, 504f, 312f, 1f, 25);
+        config.headerTextScalePercent = 160;
+        WidgetGeometry.Plan atLarge = WidgetGeometry.plan(config, 504f, 312f, 1f, 25);
+        assertEquals(atDefault.width, atLarge.width, 0.01f);
+        assertEquals(504f, atLarge.width, 0.01f);
+    }
+
+    @Test public void largeIconStyleFlattensInShortCellsAndStaysSquareWhenFilled() {
+        WidgetConfig config = new WidgetConfig();
+        config.infoEnabled = config.temperatureEnabled = config.fanEnabled = false;
+        config.tileStyle = WidgetConfig.TileStyle.ICON_LARGE;
+        config.columns = 4;
+        config.functions.clear();
+        config.functions.addAll(java.util.Arrays.asList(
+                ClimateFunction.DRIVER_HEAT, ClimateFunction.WINDSHIELD_HEAT,
+                ClimateFunction.WHEEL_HEAT, ClimateFunction.AC));
+        WidgetGeometry.Plan natural = WidgetGeometry.plan(config, 640f, 0f, 1f, 25);
+        float tile = tileHeight(natural);
+
+        // Short cell flattens tile row before squashing or narrowing the card.
+        float tightHeight = natural.totalHeight() - tile * 0.25f;
+        WidgetGeometry.Plan tight = WidgetGeometry.plan(config, 640f, tightHeight, 1f, 25);
+        assertEquals(tightHeight, tight.totalHeight(), 0.5f);
+        assertEquals(640f, tight.width, 0.01f);
+        assertEquals(1f, tight.verticalScale, 0f);
+        assertEquals(tile * 0.75f, tileHeight(tight), 0.5f);
+
+        // Tall cell keeps large-icon rows square and centres them via card padding.
+        WidgetGeometry.Plan filled = WidgetGeometry.plan(config, 640f,
+                natural.totalHeight() + 200f, 1f, 25);
+        assertEquals(natural.totalHeight() + 200f, filled.totalHeight(), 0.5f);
+        assertEquals(tile, tileHeight(filled), 0.01f);
+    }
+
     @Test public void singleTileMakesAWidgetOfItsOwn() {
         WidgetConfig config = new WidgetConfig();
         config.infoEnabled = false;

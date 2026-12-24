@@ -66,6 +66,7 @@ public final class WidgetConfigTest {
         config.headerAlign = WidgetConfig.HeaderAlign.RIGHT;
         config.headerCar = true;
         config.headerCarOpacityPercent = 70;
+        config.headerTextScalePercent = 145;
         config.headerValuesRight = true;
         config.headerFuelBar = true;
         config.headerFuelBarThemed = false;
@@ -102,6 +103,11 @@ public final class WidgetConfigTest {
                 WidgetConfig.fromJson("{\"temperatureLayout\":\"WHEEL\"}").temperatureLayout);
         assertTrue("icon-only tiles bare the fan buttons too", copy.bareButtons());
         assertFalse(WidgetConfig.fromJson(null).bareButtons());
+        WidgetConfig largeIcons = new WidgetConfig();
+        largeIcons.tileStyle = WidgetConfig.TileStyle.ICON_LARGE;
+        WidgetConfig largeIconsCopy = WidgetConfig.fromJson(largeIcons.toJson());
+        assertEquals(WidgetConfig.TileStyle.ICON_LARGE, largeIconsCopy.tileStyle);
+        assertTrue("large icon tiles bare the fan buttons too", largeIconsCopy.bareButtons());
         assertEquals("new widgets get the bar", WidgetConfig.FanLayout.BAR,
                 WidgetConfig.fromJson(null).fanLayout);
         assertEquals("saved layouts keep their rows", WidgetConfig.FanLayout.ROWS,
@@ -121,8 +127,15 @@ public final class WidgetConfigTest {
         assertEquals(WidgetConfig.HeaderAlign.RIGHT, copy.headerAlign);
         assertTrue(copy.headerCar);
         assertEquals(70, copy.headerCarOpacityPercent);
+        assertEquals(145, copy.headerTextScalePercent);
         assertEquals(WidgetConfig.HEADER_CAR_OPACITY_DEFAULT,
                 WidgetConfig.fromJson("{}").headerCarOpacityPercent);
+        assertEquals(WidgetConfig.HEADER_TEXT_SCALE_DEFAULT,
+                WidgetConfig.fromJson("{}").headerTextScalePercent);
+        assertEquals(WidgetConfig.HEADER_TEXT_SCALE_MIN,
+                WidgetConfig.fromJson("{\"headerTextScalePercent\":10}").headerTextScalePercent);
+        assertEquals(WidgetConfig.HEADER_TEXT_SCALE_MAX,
+                WidgetConfig.fromJson("{\"headerTextScalePercent\":999}").headerTextScalePercent);
         assertFalse(WidgetConfig.fromJson("{}").headerCar);
         assertTrue(WidgetConfig.fromJson("{\"headerCar\":true}").headerCar);
         assertTrue(WidgetConfig.fromJson("{\"headerCar\":\"LEFT\"}").headerCar);

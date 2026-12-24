@@ -496,6 +496,52 @@ public final class MainActivityTest {
     }
 
     @Test
+    public void largeIconTileStyleAndSensorTextSizePersistAndRender() {
+        ActivityController<MainActivity> controller = open();
+        try {
+            View root = root(controller);
+            assertTrue(shown(find(root, controller.get().getString(R.string.header_text_size))));
+
+            find(root, "Вид").performClick();
+            View largeIcons = find(root,
+                    controller.get().getString(R.string.tile_style_icon_large));
+            assertTrue(shown(largeIcons));
+            largeIcons.performClick();
+            ShadowLooper.runUiThreadTasks();
+            assertEquals(WidgetConfig.TileStyle.ICON_LARGE,
+                    new Prefs(controller.get()).template().tileStyle);
+
+            for (WidgetConfig.IconSet icons : WidgetConfig.IconSet.values()) {
+                for (boolean car : new boolean[]{false, true}) {
+                    for (int textScale : new int[]{75, 100, 160}) {
+                        WidgetConfig config = new WidgetConfig();
+                        config.tileStyle = WidgetConfig.TileStyle.ICON_LARGE;
+                        config.iconSet = icons;
+                        config.headerCar = car;
+                        config.headerFuelBar = true;
+                        config.headerTextScalePercent = textScale;
+                        config.columns = 4;
+                        config.functions.clear();
+                        config.functions.addAll(java.util.Arrays.asList(
+                                ClimateFunction.DRIVER_HEAT, ClimateFunction.WINDSHIELD_HEAT,
+                                ClimateFunction.AUTO, ClimateFunction.SUNROOF));
+                        WidgetGeometry.Plan plan = WidgetGeometry.plan(config, 900, 0, 2f, 29);
+                        WidgetRenderer renderer = new WidgetRenderer(controller.get(), config,
+                                DemoState.INSTANCE, CarModel.ATLAS, plan);
+                        for (WidgetGeometry.Strip strip : plan.strips) {
+                            android.graphics.Bitmap bitmap = renderer.render(strip);
+                            assertNotNull(bitmap);
+                            bitmap.recycle();
+                        }
+                    }
+                }
+            }
+        } finally {
+            close(controller);
+        }
+    }
+
+    @Test
     public void tileLevelsShowsEmptyHintWhenNoMultiLevelTilesAreSelected() {
         Prefs prefs = new Prefs(RuntimeEnvironment.getApplication());
         WidgetConfig config = new WidgetConfig();

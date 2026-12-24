@@ -2146,6 +2146,16 @@ public final class MainActivity extends ScaledActivity {
                     } else {
                         options.addView(headerAligns());
                     }
+                    addSlider(options, getString(R.string.header_text_size),
+                            WidgetConfig.HEADER_TEXT_SCALE_MIN / 5,
+                            WidgetConfig.HEADER_TEXT_SCALE_MAX / 5,
+                            Math.round(config.headerTextScalePercent / 5f),
+                            step -> step * 5 + "%",
+                            step -> {
+                                config.headerTextScalePercent = step * 5;
+                                changed();
+                            },
+                            null);
                     options.addView(partSwitch(R.string.info_cabin, config.headerCabin,
                             value -> config.headerCabin = value, config::hasInfoParts));
                     options.addView(partSwitch(R.string.info_outside, config.headerOutside,

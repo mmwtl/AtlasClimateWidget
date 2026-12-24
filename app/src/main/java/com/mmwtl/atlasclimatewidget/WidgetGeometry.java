@@ -272,14 +272,15 @@ final class WidgetGeometry {
     /** Pixel height of the INFO strip: side car card, or a single sensor line. */
     static float headerContentHeightPx(WidgetConfig config, float contentWidthPx,
             float density) {
-        float gauge = config.headerFuelBar ? FUEL_BAR_DP * density : 0f;
+        float textDensity = density * config.headerTextScalePercent / 100f;
+        float gauge = config.headerFuelBar ? FUEL_BAR_DP * textDensity : 0f;
         if (!config.headerShowsCar()) {
-            return gauge + (config.headerMetricCount() > 0 ? HEADER_HEIGHT_DP * density : 0f);
+            return gauge + (config.headerMetricCount() > 0 ? HEADER_HEIGHT_DP * textDensity : 0f);
         }
         float inset = 2f * HEADER_EDGE_INSET_DP * density;
         float car = (contentWidthPx - inset) * HEADER_NATURAL_CAR_FRACTION / config.headerCarAspect;
         // Reserve a status row so disconnecting never moves the controls below the card.
-        float text = gauge + headerTextHeightDp(config.headerMetricCount() + 1) * density;
+        float text = gauge + headerTextHeightDp(config.headerMetricCount() + 1) * textDensity;
         return Math.max(HEADER_CAR_MIN_DP * density, Math.max(car, text));
     }
 
@@ -315,7 +316,8 @@ final class WidgetGeometry {
             return fill(config, widthPx, density, temperatureSteps, target - natural)
                     .measured(natural, heightPx);
         }
-        if (config.style == WidgetConfig.Style.CONSOLE) {
+        if (config.style == WidgetConfig.Style.CONSOLE
+                || config.tileStyle == WidgetConfig.TileStyle.ICON_LARGE) {
             Plan flat = flattenTiles(config, widthPx, density, temperatureSteps, natural,
                     target);
             if (flat != null) {
@@ -326,6 +328,16 @@ final class WidgetGeometry {
         if (scale >= MIN_VERTICAL_SCALE) {
             return build(config, widthPx, widthPx, density, scale, temperatureSteps, 0f, 0f)
                     .measured(natural, heightPx);
+        }
+        // Enlarging the sensor text should never collapse the whole widget into a narrow column:
+        // cap the sensor strip's extra height demand before narrowing the card.
+        if (config.isEnabled(WidgetConfig.Block.INFO)
+                && config.headerTextScalePercent > WidgetConfig.HEADER_TEXT_SCALE_DEFAULT) {
+            WidgetConfig capped = capHeaderTextForFullWidth(config, widthPx, density,
+                    temperatureSteps, target);
+            if (capped != null) {
+                return fit(capped, widthPx, heightPx, density, temperatureSteps);
+            }
         }
         // Squashing further would distort the controls, so narrow and centre the content.
         float low = widthPx * MIN_CONTENT_WIDTH;
@@ -345,6 +357,39 @@ final class WidgetGeometry {
                 : MIN_VERTICAL_SCALE;
         return build(config, widthPx, low, density, lastResort, temperatureSteps, 0f, 0f)
                 .measured(natural, heightPx);
+    }
+
+    private static WidgetConfig capHeaderTextForFullWidth(WidgetConfig config, float widthPx,
+            float density, int temperatureSteps, float target) {
+        WidgetConfig base = config.copy();
+        base.headerTextScalePercent = WidgetConfig.HEADER_TEXT_SCALE_DEFAULT;
+        if (!fitsFullWidth(base, widthPx, density, temperatureSteps, target)) {
+            return base;
+        }
+        int low = WidgetConfig.HEADER_TEXT_SCALE_DEFAULT;
+        int high = config.headerTextScalePercent - 1;
+        while (low < high) {
+            int mid = (low + high + 1) / 2;
+            base.headerTextScalePercent = mid;
+            if (fitsFullWidth(base, widthPx, density, temperatureSteps, target)) {
+                low = mid;
+            } else {
+                high = mid - 1;
+            }
+        }
+        base.headerTextScalePercent = low;
+        return base;
+    }
+
+    private static boolean fitsFullWidth(WidgetConfig config, float widthPx, float density,
+            int temperatureSteps, float target) {
+        float natural = layoutHeight(config, widthPx, density, 1f, temperatureSteps);
+        if (natural <= target || target / natural >= MIN_VERTICAL_SCALE) {
+            return true;
+        }
+        return (config.style == WidgetConfig.Style.CONSOLE
+                || config.tileStyle == WidgetConfig.TileStyle.ICON_LARGE)
+                && flattenTiles(config, widthPx, density, temperatureSteps, natural, target) != null;
     }
 
     /**
@@ -393,6 +438,7 @@ final class WidgetGeometry {
         float tileExtra = 0f;
         if (tileRows > 0) {
             float aspect = config.style == WidgetConfig.Style.CONSOLE
+                    || config.tileStyle == WidgetConfig.TileStyle.ICON_LARGE
                     ? CONSOLE_MAX_TILE_ASPECT : MAX_TILE_ASPECT;
             tileExtra = Math.min(extra / tileRows,
                     tileSize(config, width, density) * (aspect - 1f));

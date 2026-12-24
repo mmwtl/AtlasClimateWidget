@@ -32,7 +32,8 @@ final class WidgetConfig {
     enum TileStyle {
         TILE(R.string.tile_style_tile),
         TILE_LABEL(R.string.tile_style_tile_label),
-        ICON(R.string.tile_style_icon);
+        ICON(R.string.tile_style_icon),
+        ICON_LARGE(R.string.tile_style_icon_large);
 
         final int titleRes;
 
@@ -247,6 +248,11 @@ final class WidgetConfig {
     static final int HEADER_CAR_OPACITY_MAX = 100;
     static final int HEADER_CAR_OPACITY_DEFAULT = 100;
     int headerCarOpacityPercent = HEADER_CAR_OPACITY_DEFAULT;
+    /** Text scale of the sensor panel (both the single line and the vehicle side card). */
+    static final int HEADER_TEXT_SCALE_MIN = 60;
+    static final int HEADER_TEXT_SCALE_MAX = 200;
+    static final int HEADER_TEXT_SCALE_DEFAULT = 100;
+    int headerTextScalePercent = HEADER_TEXT_SCALE_DEFAULT;
     boolean headerCabin = true;
     boolean headerOutside = true;
     boolean headerValuesRight;
@@ -315,11 +321,11 @@ final class WidgetConfig {
     Style style = Style.CLASSIC;
 
     /**
-     * Whether the fan block drops its pills as well: {@link TileStyle#ICON} is one look for
-     * tiles and fan buttons alike.
+     * Whether the fan block drops its pills as well: {@link TileStyle#ICON} and
+     * {@link TileStyle#ICON_LARGE} are one look for tiles and fan buttons alike.
      */
     boolean bareButtons() {
-        return tileStyle == TileStyle.ICON;
+        return tileStyle == TileStyle.ICON || tileStyle == TileStyle.ICON_LARGE;
     }
 
     private static int savedCardColor(int saved, int version) {
@@ -734,6 +740,7 @@ final class WidgetConfig {
             json.put("headerCar", headerCar);
             json.put("headerCarColor", headerCarColor);
             json.put("headerCarOpacityPercent", headerCarOpacityPercent);
+            json.put("headerTextScalePercent", headerTextScalePercent);
             json.put("headerCabin", headerCabin);
             json.put("headerOutside", headerOutside);
             json.put("headerValuesRight", headerValuesRight);
@@ -854,6 +861,8 @@ final class WidgetConfig {
         config.headerCarColor = json.optString("headerCarColor", "");
         config.headerCarOpacityPercent = clamp(json.optInt("headerCarOpacityPercent",
                 HEADER_CAR_OPACITY_DEFAULT), HEADER_CAR_OPACITY_MIN, HEADER_CAR_OPACITY_MAX);
+        config.headerTextScalePercent = clamp(json.optInt("headerTextScalePercent",
+                HEADER_TEXT_SCALE_DEFAULT), HEADER_TEXT_SCALE_MIN, HEADER_TEXT_SCALE_MAX);
         // Both temperatures used to share one switch.
         boolean temperatures = json.optBoolean("headerTemperatures", true);
         config.headerCabin = json.optBoolean("headerCabin", temperatures);

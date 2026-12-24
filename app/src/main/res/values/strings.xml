@@ -125,6 +125,7 @@
     <string name="header_car_title">Изображение автомобиля</string>
     <string name="header_car_color">Цвет кузова</string>
     <string name="header_car_opacity">Прозрачность автомобиля</string>
+    <string name="header_text_size">Размер текста</string>
     <string name="info_hint">Модель выбирается на вкладке «Система». Размер автомобиля подстраивается под показания и высоту карточки. Без автомобиля — одна строка датчиков; выравнивание текста настраивается отдельно. Если строка не помещается, шрифт уменьшается. Формула топлива — во вкладке «Система».</string>
     <string name="temp_layout_bar">Полоса</string>
     <string name="temp_layout_buttons">− и + в ряд</string>
@@ -160,10 +161,11 @@
     <string name="tiles_disabled_hint">Блок плиток выключен во вкладке «Блоки».</string>
     <string name="tile_columns">Столбцы плиток</string>
     <string name="tile_style_title">Вид плиток и кнопок</string>
-    <string name="tile_style_hint">«Только иконка» убирает подложки и в блоке обдува: у направлений, пресетов, AUTO и кнопок − и +. Включённое светится цветом акцента, как плитки-иконки.</string>
+    <string name="tile_style_hint">«Только иконка» и «Крупные иконки» убирают подложки и в блоке обдува: у направлений, пресетов, AUTO и кнопок − и +. Включённое светится цветом акцента. «Крупные иконки» увеличивают значки без полей плитки — удобно, когда на виджете всего несколько функций.</string>
     <string name="tile_style_tile">Плитка</string>
     <string name="tile_style_tile_label">Плитка с подписью</string>
     <string name="tile_style_icon">Только иконка</string>
+    <string name="tile_style_icon_large">Крупные иконки</string>
 
     <string name="functions_title">Функции</string>
     <string name="functions_hint">Отмеченные функции выводятся плитками в этом порядке. Плитку можно перетащить пальцем прямо на предпросмотре.</string>

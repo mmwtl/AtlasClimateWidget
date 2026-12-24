@@ -31,6 +31,11 @@ final class WidgetRenderer {
     private static final float BAR_WIDTH_RATIO = 14f / 86f;
     private static final float BAR_SPACING_RATIO = 5f / 86f;
     private static final float TOGGLE_WIDTH_RATIO = 36f / 86f;
+    /** Large icon-only tiles drop the tile padding and toggle bar so icons fill their cell. */
+    private static final float LARGE_GLYPH_RATIO = 0.78f;
+    private static final float LARGE_LEVEL_GLYPH_RATIO = 0.72f;
+    private static final float LARGE_GAP_RATIO = 0.055f;
+    private static final float LARGE_BAR_HEIGHT_RATIO = 0.05f;
     private static final float UNKNOWN_ALPHA = 0.4f;
     /** Content of controls the car ignores in the current mode, see TileState.dormant. */
     private static final int DORMANT_ALPHA = 90;
@@ -339,10 +344,11 @@ final class WidgetRenderer {
             drawHeaderLine(canvas, strip, parts, status);
             return;
         }
+        float textDp = dp * config.headerTextScalePercent / 100f;
         int rows = parts.size() + (status == null ? 0 : 1);
         float block = WidgetGeometry.headerTextHeightDp(rows)
                 + (config.headerFuelBar ? WidgetGeometry.FUEL_BAR_DP : 0f);
-        float unit = Math.min(dp, height / block);
+        float unit = Math.min(textDp, height / block);
         String title = context.getString(model.titleRes);
         textPaint.setTypeface(Typeface.DEFAULT_BOLD);
         textPaint.setTextSize(16f * unit);
@@ -427,8 +433,9 @@ final class WidgetRenderer {
         float height = strip.contentHeight;
         float side = plan.padding;
         float available = plan.width - 2f * side;
+        float textDp = dp * config.headerTextScalePercent / 100f;
         if (config.headerFuelBar) {
-            float unit = Math.min(dp, height / (WidgetGeometry.FUEL_BAR_DP
+            float unit = Math.min(textDp, height / (WidgetGeometry.FUEL_BAR_DP
                     + (parts.isEmpty() ? 0f : WidgetGeometry.HEADER_HEIGHT_DP)));
             height -= WidgetGeometry.FUEL_BAR_DP * unit;
             drawFuelBar(canvas, side, height, available, unit, parts.isEmpty() ? status : null);
@@ -436,14 +443,17 @@ final class WidgetRenderer {
                 return;
             }
         }
-        float size = Math.min(14f * dp, height * 0.72f);
+        float size = Math.min(14f * textDp, height * 0.72f);
         String separator = "•";
         float width = headerWidth(parts, separator, status, size);
         if (width > available && width > 0f) {
             size *= available / width;
             width = headerWidth(parts, separator, status, size);
         }
-        float baseline = height * 0.78f;
+        textPaint.setTextSize(size);
+        textPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        Paint.FontMetrics metrics = textPaint.getFontMetrics();
+        float baseline = height / 2f - (metrics.ascent + metrics.descent) / 2f;
         float free = available - width;
         float x = side;
         if (config.headerAlign == WidgetConfig.HeaderAlign.CENTER) {
@@ -1565,7 +1575,8 @@ final class WidgetRenderer {
 
     private void drawTile(Canvas canvas, RectF tile, ClimateFunction function,
             ClimateCommands.TileState tileState) {
-        boolean iconStyle = config.tileStyle == WidgetConfig.TileStyle.ICON;
+        boolean largeIcon = config.tileStyle == WidgetConfig.TileStyle.ICON_LARGE;
+        boolean iconStyle = config.tileStyle == WidgetConfig.TileStyle.ICON || largeIcon;
         boolean withLabel = config.tileStyle == WidgetConfig.TileStyle.TILE_LABEL;
         boolean dormant = tileState.dormant;
         boolean kept = dormant && tileState.active && keptShown();
@@ -1620,10 +1631,20 @@ final class WidgetRenderer {
             content = withAlpha(content, Math.round(255 * UNKNOWN_ALPHA));
         }
 
-        boolean indicator = function.indicatorCount() > 0;
-        float glyph = glyphSize * GLYPH_RATIO * (withLabel ? 0.82f : 1f);
-        float gap = glyphSize * GAP_RATIO;
-        float barHeight = Math.max(2f * dp * 0.75f, glyphSize * BAR_HEIGHT_RATIO);
+        boolean indicator = largeIcon
+                ? function.indicatorCount() > 1 : function.indicatorCount() > 0;
+        float glyph;
+        float gap;
+        float barHeight;
+        if (largeIcon) {
+            glyph = size * (indicator ? LARGE_LEVEL_GLYPH_RATIO : LARGE_GLYPH_RATIO);
+            gap = size * LARGE_GAP_RATIO;
+            barHeight = Math.max(2f * dp * 0.75f, size * LARGE_BAR_HEIGHT_RATIO);
+        } else {
+            glyph = glyphSize * GLYPH_RATIO * (withLabel ? 0.82f : 1f);
+            gap = glyphSize * GAP_RATIO;
+            barHeight = Math.max(2f * dp * 0.75f, glyphSize * BAR_HEIGHT_RATIO);
+        }
         float labelSize = Math.max(9f * dp, Math.min(13f * dp, size * 0.13f));
         float labelGap = size * 0.06f;
         float total = glyph + (indicator ? gap + barHeight : 0f)
@@ -1644,8 +1665,11 @@ final class WidgetRenderer {
             }
             // The console sets every text glyph in one size, so MAX and AUTO match.
             boolean small = longest > 3 || config.style == WidgetConfig.Style.CONSOLE;
-            textPaint.setTextSize(glyph * (lines.length > 1 ? 0.46f : small ? 0.40f : 0.48f));
-            float maxWidth = tile.width() * 0.84f;
+            float textRatio = lines.length > 1 ? 0.46f
+                    : largeIcon ? (small ? 0.50f : 0.58f)
+                    : (small ? 0.40f : 0.48f);
+            textPaint.setTextSize(glyph * textRatio);
+            float maxWidth = tile.width() * (largeIcon ? 0.90f : 0.84f);
             float measured = 0f;
             for (String line : lines) {
                 measured = Math.max(measured, textPaint.measureText(line));
@@ -1659,15 +1683,22 @@ final class WidgetRenderer {
                 drawCentered(canvas, lines[i], cx, firstCy + pitch * i);
             }
         } else {
-            drawIcon(canvas, icon, cx, glyphCy, glyph * function.iconScale(config.iconSet),
-                    content);
+            float iconSize = glyph * function.iconScale(config.iconSet);
+            if (largeIcon) {
+                float maxIcon = indicator
+                        ? Math.min(tile.width() * 0.94f, glyph * 1.12f)
+                        : Math.min(tile.width() * 0.94f, tile.height() * 0.94f);
+                iconSize = Math.min(iconSize, maxIcon);
+            }
+            drawIcon(canvas, icon, cx, glyphCy, iconSize, content);
         }
 
         float y = top + glyph;
         if (indicator) {
             y += gap;
-            drawIndicator(canvas, function, tileState, cx, y, barHeight, glyphSize, content,
-                    unlit);
+            drawIndicator(canvas, function, tileState, cx, y, barHeight,
+                    largeIcon ? size : glyphSize,
+                    largeIcon ? tile.width() * 0.84f : Float.MAX_VALUE, content, unlit);
             y += barHeight;
         }
         if (withLabel) {
@@ -1685,7 +1716,7 @@ final class WidgetRenderer {
 
     private void drawIndicator(Canvas canvas, ClimateFunction function,
             ClimateCommands.TileState tileState, float cx, float top, float barHeight,
-            float size, int lit, int unlit) {
+            float size, float maxWidth, int lit, int unlit) {
         paint.setShader(null);
         if (function.kind == ClimateFunction.Kind.TOGGLE
                 || function.kind == ClimateFunction.Kind.BLOW) {
@@ -1699,6 +1730,12 @@ final class WidgetRenderer {
         float width = size * BAR_WIDTH_RATIO;
         float spacing = size * BAR_SPACING_RATIO;
         float total = count * width + (count - 1) * spacing;
+        if (total > maxWidth && total > 0f) {
+            float fit = maxWidth / total;
+            width *= fit;
+            spacing *= fit;
+            total = maxWidth;
+        }
         float left = cx - total / 2f;
         for (int index = 0; index < count; index++) {
             boolean on = index < tileState.level;
