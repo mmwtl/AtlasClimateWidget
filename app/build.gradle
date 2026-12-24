@@ -2,8 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
-def appVersionCode = 140
-def appVersionName = '1.9.0'
+def appVersionCode = 143
+def appVersionName = '1.9.1'
 def currentBranch = providers.exec {
     workingDir rootDir
     commandLine 'git', 'branch', '--show-current'
