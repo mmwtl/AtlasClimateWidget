@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-def appVersionCode = 143
+def appVersionCode = 146
 def appVersionName = '1.9.1'
 def currentBranch = providers.exec {
     workingDir rootDir
